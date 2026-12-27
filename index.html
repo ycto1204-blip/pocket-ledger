@@ -1427,24 +1427,59 @@
 
       // Dedicated single-receipt multi-line OCR parser (for iPhone Back-Tap screenshot shortcuts)
       function parseScreenshotReceipt(rawText) {
-        const raw = String(rawText || '').trim();
-        if (!raw) return null;
-        const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        const rawClean = String(rawText || '')
+          .replace(/[\u200B-\u200D\uFEFF\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+          .trim();
+        if (!rawClean) return null;
+
+        // Check optional [APP:xxx] header line from iOS Shortcut "取得目前的 App"
+        let explicitApp = '';
+        const appTagMatch = rawClean.match(/^\[APP:([^\]]+)\]/im);
+        if (appTagMatch) explicitApp = appTagMatch[1].trim();
+        const raw = rawClean.replace(/^\[APP:[^\]]+\]\s*/gim, '').trim();
+
+        const lines = raw.split(/\r?\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
         const full = lines.join(' ');
 
-        // 1. Detect wallet across entire screenshot
-        let walletId = 'alipayhk';
+        // 1. Detect wallet (foreground App tag first -> explicit brand -> unique HK UI phrasing)
+        let walletId = 'payme';
         let defaultCur = 'HKD';
-        if (/八達通|octopus/i.test(full)) { walletId = 'octopus'; defaultCur = 'HKD'; }
-        else if (/payme/i.test(full)) { walletId = 'payme'; defaultCur = 'HKD'; }
-        else if (/alipay\s*hk|支付寶香港|支付寶hk/i.test(full)) { walletId = 'alipayhk'; defaultCur = 'HKD'; }
-        else if (/淘寶|淘宝|天貓|天猫|taobao/i.test(full)) { walletId = 'taobao'; defaultCur = 'CNY'; }
-        else if (/微信|wechat|零钱|零錢|财付通|財付通/i.test(full)) { walletId = 'wechat'; defaultCur = 'CNY'; }
-        else if (/支付寶|支付宝|alipay|余额宝|餘額寶|花呗|花唄/i.test(full)) { walletId = 'alipaycn'; defaultCur = 'CNY'; }
-        else if (/pps|繳費靈|缴付|繳付|中華電力|煤氣|水費/i.test(full)) { walletId = 'pps'; defaultCur = 'HKD'; }
-        else if (/信用卡|visa|mastercard|ae|簽賬|簽帳/i.test(full)) { walletId = 'card'; defaultCur = 'HKD'; }
-        else if (/fps|轉數快|銀行|hsbc|恒生|中銀|渣打|bochk/i.test(full)) { walletId = 'bank'; defaultCur = 'HKD'; }
-        else if (/現金|cash/i.test(full)) { walletId = 'cash'; defaultCur = 'HKD'; }
+        let walletConfident = true;
+
+        const matchWalletStr = (src) => {
+          if (/payme/i.test(src)) return { id: 'payme', cur: 'HKD' };
+          if (/八達通|octopus/i.test(src)) return { id: 'octopus', cur: 'HKD' };
+          if (/alipay\s*hk|支付寶香港|支付寶hk/i.test(src)) return { id: 'alipayhk', cur: 'HKD' };
+          if (/淘寶|淘宝|天貓|天猫|taobao/i.test(src)) return { id: 'taobao', cur: 'CNY' };
+          if (/微信|wechat|零钱|零錢|财付通|財付通/i.test(src)) return { id: 'wechat', cur: 'CNY' };
+          if (/支付寶|支付宝|alipay|余额宝|餘額寶|花呗|花唄/i.test(src)) return { id: 'alipaycn', cur: 'CNY' };
+          if (/pps|繳費靈|缴付|繳付|中華電力|煤氣|水費/i.test(src)) return { id: 'pps', cur: 'HKD' };
+          if (/信用卡|visa|mastercard|ae|簽賬|簽帳/i.test(src)) return { id: 'card', cur: 'HKD' };
+          if (/fps|轉數快|銀行|hsbc|hang\s*seng|恒生|中銀|渣打|bochk|sc\s*mobile/i.test(src)) return { id: 'bank', cur: 'HKD' };
+          if (/現金|cash/i.test(src)) return { id: 'cash', cur: 'HKD' };
+          return null;
+        };
+
+        const fromApp = explicitApp ? matchWalletStr(explicitApp) : null;
+        const fromText = !fromApp ? matchWalletStr(full) : null;
+
+        if (fromApp) {
+          walletId = fromApp.id; defaultCur = fromApp.cur;
+        } else if (fromText) {
+          walletId = fromText.id; defaultCur = fromText.cur;
+        } else if (/(?:你已向|您已向).{1,40}(?:付款|支付)\s*(?:港幣|HK\$|HKD)/i.test(full)
+          || /(?:你已從|您已從).{1,40}收到\s*(?:港幣|HK\$|HKD)/i.test(full)
+          || /成功[！!][\s\S]{0,40}港幣/i.test(full)
+          || /You(?:'ve)?\s+(?:paid|sent|received)\s+.{1,40}HKD/i.test(full)) {
+          // Signature PayMe HK UI phrasing (PayMe success screen has red bg and no "PayMe" word)
+          walletId = 'payme'; defaultCur = 'HKD';
+        } else if (/付款成功[\s\S]{0,40}HK\$/i.test(full)) {
+          walletId = 'alipayhk'; defaultCur = 'HKD';
+        } else if (/支付成功[\s\S]{0,40}[¥￥]/i.test(full)) {
+          walletId = 'wechat'; defaultCur = 'CNY';
+        } else {
+          walletId = 'payme'; defaultCur = 'HKD'; walletConfident = false;
+        }
 
         // 2. Detect transaction type
         let type = 'expense';
@@ -1453,18 +1488,18 @@
           type = 'transfer';
           toWalletId = walletId;
           walletId = 'bank';
-        } else if (/(?:收款成功|已收款|收到.*轉帳|你已收到|轉入成功|退款成功|refund|paid you|sent you)/i.test(full)
-          || lines.some(l => /^\s*\+\s*(?:HK\$|HKD|RMB|CNY|¥|￥|\$)\s*[0-9]/i.test(l))) {
+        } else if (/(?:收款成功|已收款|收到.*轉帳|你已收到|你已從.*收到|轉入成功|退款成功|refund|paid you|sent you|you received)/i.test(full)
+          || lines.some(l => /^\s*\+\s*(?:HK\$|HKD|港幣|RMB|CNY|¥|￥|\$)\s*[0-9]/i.test(l))) {
           type = 'income';
         }
 
-        // 3. Extract primary amount while ignoring balance / limit / points / reference lines
+        // 3. Extract primary amount while ignoring balance / limit / points / reference / battery lines
         const isBalanceOrNoiseLine = (l) => /(?:餘額|余额|可用|結餘|结余|信用額|限額|積分|积分|印花|優惠券|优惠券|獎賞|参考编号|參考編號|交易單號|交易单号|訂單編號|订单编号)/i.test(l)
-          && !/(?:付款金額|支付金額|繳費金額|缴费金额|實付|实付|交易金額)/i.test(l);
+          && !/(?:付款金額|支付金額|繳費金額|缴费金额|實付|实付|交易金額|你已向|您已向)/i.test(l);
 
         const amtPatterns = [
           { re: /(?:HK\$|HKD|港幣|港元)\s*[-+]?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i, cur: 'HKD' },
-          { re: /[-+]\s*(?:HK\$|HKD)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i, cur: 'HKD' },
+          { re: /[-+]\s*(?:HK\$|HKD|港幣)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i, cur: 'HKD' },
           { re: /(?:RMB|CNY|人民幣|人民币|￥|¥)\s*[-+]?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i, cur: 'CNY' },
           { re: /[-+]\s*(?:￥|¥)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i, cur: 'CNY' },
           { re: /(?:US\$|USD)\s*[-+]?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i, cur: 'USD' },
@@ -1477,7 +1512,7 @@
             const m = l.match(p.re);
             if (m) return { amount: parseFloat(m[1].replace(/,/g, '')), currency: p.cur };
           }
-          // Standalone signed or decimal amount line e.g. "-129.90" or "54.00"
+          // Standalone signed or decimal amount line e.g. "-129.90" or "54.00" (ignore plain integers like battery "76")
           const solo = l.match(/^[-+]?\s*([0-9][0-9,]*\.[0-9]{2})$/);
           if (solo) return { amount: parseFloat(solo[1].replace(/,/g, '')), currency: defaultCur };
           return null;
@@ -1486,9 +1521,10 @@
         let foundAmt = null;
         const cleanLines = lines.filter(l => !isBalanceOrNoiseLine(l));
 
-        // Priority A: explicitly labeled amount line or signed hero amount line
+        // Priority A: explicitly labeled amount line, PayMe sentence, or signed hero amount line
         for (const l of cleanLines) {
-          if (/(?:付款金額|支付金額|繳費金額|缴费金额|實付|实付|交易金額|總計|合計)/i.test(l) || /^[-+]\s*(?:HK\$|¥|￥|\$|[0-9])/i.test(l)) {
+          if (/(?:付款金額|支付金額|繳費金額|缴费金额|實付|实付|交易金額|總計|合計|你已向|您已向|你已從|You\s+paid)/i.test(l)
+            || /^[-+]\s*(?:HK\$|¥|￥|\$|[0-9])/i.test(l)) {
             const res = extractAmtFromLine(l);
             if (res && res.amount > 0) { foundAmt = res; break; }
           }
@@ -1508,25 +1544,33 @@
         const isoDate = full.match(/(20\d{2})[-/年](\d{1,2})[-/月](\d{1,2})/);
         if (isoDate) date = `${isoDate[1]}-${pad2(isoDate[2])}-${pad2(isoDate[3])}`;
 
-        // 5. Merchant extraction
+        // 5. Merchant / Recipient extraction (supports multi-word English & Chinese names!)
         let merchant = '';
         const labeledPatterns = [
-          /(?:商戶名稱|商户名称|商戶|商户|收款方|收款人|交易對方|交易对方)[:：\s]+([^\n，,。；;]{2,26})/,
-          /(?:向)\s*([^支付扣款繳付\s，,。\n]{2,22})\s*(?:支付|付款)/,
-          /(?:收到|從)\s*([^\s，,。；;\n]{2,18})\s*(?:的?轉帳|透過|付款)/,
-          /(?:繳付|缴付)\s*([^賬账單单\s，,。\n]{2,22})/
+          /(?:你已|您已)?向\s*([^\n，,。；;]{1,36}?)\s*(?:付款|支付)/,
+          /You(?:'ve)?\s+paid\s+([^\n,;.]{1,36}?)\s+(?:HKD|HK\$|\$)/i,
+          /(?:你已|您已)?從\s*([^\n，,。；;]{1,36}?)\s*收到/,
+          /(?:收到)\s*([^\n，,。；;]{1,30}?)\s*(?:的?轉帳|透過|付款)/,
+          /(?:商戶名稱|商户名称|商戶|商户|收款方|收款人|交易對方|交易对方)[:：\s]+([^\n，,。；;]{2,32})/,
+          /(?:繳付|缴付)\s*([^\n賬账單单，,。]{2,26})/
         ];
         for (const re of labeledPatterns) {
           const m = raw.match(re);
-          if (m && m[1]) { merchant = m[1].trim(); break; }
+          if (m && m[1]) {
+            const cand = m[1].replace(/^(?:透過\s*(?:PayMe|AlipayHK|微信支付|支付寶)\s*向\s*)/i, '').trim();
+            if (cand.length >= 1) { merchant = cand; break; }
+          }
         }
 
         if (!merchant) {
-          const uiNoiseRe = /^(?:\d{1,2}:\d{2}|5G|4G|LTE|Wi-?Fi|\d{1,3}%|付款成功|支付成功|交易成功|繳費完成|缴费完成|收款成功|已完成|完成|確定|确定|返回|關閉|关闭|分享|詳情|详情|AlipayHK|PayMe|八達通|Octopus|微信支付|微信|支付寶|支付宝|淘寶|淘宝|PPS\s*繳費靈|PPS|憑證|凭证|付款方式.*|支付方式.*|交易時間.*|交易时间.*|餘額.*|余额.*|可用餘額.*|參考編號.*|参考编号.*|交易單號.*|交易单号.*|[\d\s\-/:年月日HK$¥￥RMB+.,]+)$/i;
+          const uiNoiseRe = /^(?:\d{1,3}|5G|4G|LTE|Wi-?Fi|\d{1,2}:\d{2}|\d{1,3}%|成功[！!]?|付款成功|支付成功|交易成功|繳費完成|缴费完成|收款成功|已完成|完成|確定|确定|返回|關閉|关闭|分享|詳情|详情|AlipayHK|PayMe|八達通|Octopus|微信支付|微信|支付寶|支付宝|淘寶|淘宝|PPS\s*繳費靈|PPS|憑證|凭证|付款方式.*|支付方式.*|交易時間.*|交易时间.*|餘額.*|余额.*|可用餘額.*|參考編號.*|参考编号.*|交易單號.*|交易单号.*|[\d\s\-/:年月日HK$¥￥RMB+.,!！?？]+)$/i;
           for (const l of cleanLines) {
-            if (l.length < 2 || l.length > 32) continue;
+            if (l.length < 2 || l.length > 36) continue;
             if (uiNoiseRe.test(l)) continue;
             if (extractAmtFromLine(l)) continue;
+            // Skip garbled symbol-heavy OCR noise
+            const validChars = (l.match(/[\u4e00-\u9fffA-Za-z0-9]/g) || []).length;
+            if (validChars / l.length < 0.5) continue;
             merchant = l.replace(/^(?:給|给|向)\s*/, '').trim();
             break;
           }
@@ -1543,10 +1587,12 @@
           amount: foundAmt.amount,
           currency: foundAmt.currency,
           walletId,
+          walletConfident,
           toWalletId,
           categoryId,
           merchant,
-          note: `截圖自動辨識`
+          rawText: raw,
+          note: `截圖離線辨識`
         };
       }
 
@@ -2973,71 +3019,155 @@
           return null;
         }
 
-        const record = {
-          id: uid('tx'),
-          date: parsed.date || todayStr(),
-          type: parsed.type || 'expense',
-          amount: Number(parsed.amount),
-          currency: parsed.currency || 'HKD',
-          walletId: parsed.walletId || 'alipayhk',
-          toWalletId: parsed.toWalletId || null,
-          toAmount: parsed.type === 'transfer' && parsed.toWalletId ? convertBetween(parsed.amount, parsed.currency, getWallet(parsed.toWalletId).currency) : null,
-          toCurrency: parsed.type === 'transfer' && parsed.toWalletId ? getWallet(parsed.toWalletId).currency : null,
-          categoryId: parsed.categoryId || 'other_exp',
-          merchant: parsed.merchant || '截圖自動記帳',
-          tags: ['截圖自動入帳'],
-          note: parsed.note || '機背輕點截圖自動辨識'
+        let curType = parsed.type === 'income' ? 'income' : (parsed.type === 'transfer' ? 'transfer' : 'expense');
+        let curWalletId = parsed.walletId || 'payme';
+        let curCurrency = parsed.currency || getWallet(curWalletId).currency || 'HKD';
+        let curCat = parsed.categoryId || guessCategory(parsed.merchant || '', curType);
+        let curAmt = Number(parsed.amount);
+        let curMerchant = parsed.merchant || '';
+        const curDate = parsed.date || todayStr();
+
+        const renderConfirm = () => {
+          const w = getWallet(curWalletId);
+          const cats = state.categories.filter(c => curType === 'income' ? c.type === 'income' : c.type === 'expense').slice(0, 6);
+          if (!cats.some(c => c.id === curCat) && cats[0]) curCat = cats[0].id;
+
+          openModal(`
+            <div style="background:linear-gradient(135deg,#2A75BB,#1D4ED8);color:#fff;margin:-18px -18px 0;padding:13px 18px;border-bottom:3px solid var(--outline);display:flex;align-items:center;justify-content:space-between;gap:10px;">
+              <div>
+                <div style="font-size:11px;font-weight:800;color:#FFCB05;">⚡ 截圖已離線分析 · 確認無誤點一下即入帳</div>
+                <h2 style="margin:2px 0 0;font-size:17px;font-weight:900;color:#fff;">確認支付工具與金額</h2>
+              </div>
+              <span class="wallet-badge" style="background:${escapeHtml(w.color)}">${escapeHtml(w.short)}</span>
+            </div>
+
+            ${!parsed.walletConfident ? `
+              <div style="padding:8px 11px;border-radius:10px;background:#FEF08A;border:2px solid #182032;font-size:12px;font-weight:800;color:#182032;">
+                ⚠️ 截圖畫面未顯示 App 名稱，請點選下方正確的支付工具：
+              </div>
+            ` : ''}
+
+            <div class="field">
+              <label>支付工具（點一下即可切換）</label>
+              <div class="scroll-row" id="ocr-wallet-row">
+                ${state.wallets.map(x => `
+                  <button type="button" data-ocr-wallet="${escapeHtml(x.id)}" class="chip ${curWalletId === x.id ? 'active' : ''}">
+                    <span class="wallet-dot" style="background:${escapeHtml(x.color)}"></span>
+                    ${escapeHtml(x.name)}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="segmented" id="ocr-type-seg">
+              <button type="button" class="${curType === 'expense' ? 'active' : ''}" data-ocr-type="expense">支出</button>
+              <button type="button" class="${curType === 'income' ? 'active' : ''}" data-ocr-type="income">收入 / 收款</button>
+              <button type="button" class="${curType === 'transfer' ? 'active' : ''}" data-ocr-type="transfer">增值 / 轉帳</button>
+            </div>
+
+            <form id="ocr-confirm-form" style="display:flex;flex-direction:column;gap:10px;">
+              <div class="form-grid-2">
+                <div class="field">
+                  <label>金額</label>
+                  <input class="input num" style="font-size:19px;font-weight:900;" name="amount" type="number" step="0.01" min="0.01" required value="${curAmt}" />
+                </div>
+                <div class="field">
+                  <label>幣種</label>
+                  <select class="select" name="currency">
+                    ${Object.keys(CURRENCIES).map(c => `<option value="${c}" ${curCurrency === c ? 'selected' : ''}>${c} (${CURRENCIES[c].name})</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label>收款方 / 商戶（可微調去除亂碼）</label>
+                <input class="input" name="merchant" type="text" value="${escapeHtml(curMerchant)}" placeholder="輸入商戶或收款人名稱" />
+              </div>
+              ${curType !== 'transfer' ? `
+                <div class="field">
+                  <label>分類</label>
+                  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;" id="ocr-cat-grid">
+                    ${cats.map(c => `
+                      <button type="button" data-ocr-cat="${escapeHtml(c.id)}" class="chip ${curCat === c.id ? 'active' : ''}" style="justify-content:center;padding:7px 5px;">
+                        ${c.icon} ${escapeHtml(c.name)}
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+              <details style="font-size:11px;color:var(--ink-muted);">
+                <summary style="cursor:pointer;font-weight:700;">查看截圖原始辨識文字</summary>
+                <pre style="white-space:pre-wrap;word-break:break-all;margin:6px 0 0;padding:8px;border-radius:8px;background:var(--surface-muted);font-family:inherit;font-size:11px;">${escapeHtml(parsed.rawText || rawText)}</pre>
+              </details>
+              <div style="display:flex;gap:8px;margin-top:2px;">
+                <button class="btn btn-secondary" type="button" onclick="window.__app.closeModal()">取消</button>
+                <button class="btn btn-primary" style="flex:1;" type="submit">⚡ 確認入帳</button>
+              </div>
+            </form>
+          `);
+
+          const syncInputs = () => {
+            const f = document.getElementById('ocr-confirm-form');
+            if (f) {
+              curAmt = parseFloat(f.amount.value) || curAmt;
+              curCurrency = f.currency.value || curCurrency;
+              curMerchant = f.merchant.value;
+            }
+          };
+
+          document.querySelectorAll('#ocr-wallet-row [data-ocr-wallet]').forEach(b => {
+            b.addEventListener('click', () => {
+              syncInputs();
+              curWalletId = b.dataset.ocrWallet;
+              const nw = getWallet(curWalletId);
+              if (nw && nw.currency) curCurrency = nw.currency;
+              renderConfirm();
+            });
+          });
+          document.querySelectorAll('#ocr-type-seg [data-ocr-type]').forEach(b => {
+            b.addEventListener('click', () => { syncInputs(); curType = b.dataset.ocrType; renderConfirm(); });
+          });
+          document.querySelectorAll('#ocr-cat-grid [data-ocr-cat]').forEach(b => {
+            b.addEventListener('click', () => {
+              curCat = b.dataset.ocrCat;
+              document.querySelectorAll('#ocr-cat-grid [data-ocr-cat]').forEach(x => x.classList.toggle('active', x.dataset.ocrCat === curCat));
+            });
+          });
+
+          document.getElementById('ocr-confirm-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const amt = parseFloat(fd.get('amount'));
+            if (!amt || amt <= 0) return showToast('請輸入有效金額');
+            const cur = fd.get('currency') || 'HKD';
+            const mer = String(fd.get('merchant') || '').trim() || `${getWallet(curWalletId).name} 交易`;
+            const record = {
+              id: uid('tx'),
+              date: curDate,
+              type: curType,
+              amount: amt,
+              currency: cur,
+              walletId: curType === 'transfer' ? 'bank' : curWalletId,
+              toWalletId: curType === 'transfer' ? curWalletId : null,
+              toAmount: curType === 'transfer' ? convertBetween(amt, cur, getWallet(curWalletId).currency) : null,
+              toCurrency: curType === 'transfer' ? getWallet(curWalletId).currency : null,
+              categoryId: curType === 'transfer' ? 'other_exp' : curCat,
+              merchant: mer,
+              tags: ['截圖記帳'],
+              note: '截圖離線辨識'
+            };
+            state.transactions.unshift(record);
+            state.lastClipboardRaw = String(rawText || '').trim();
+            ui.month = record.date.slice(0, 7);
+            ui.tab = 'overview';
+            saveState();
+            closeModal();
+            render();
+            showToast(`⚡ 已記下 ${getWallet(curWalletId).name} ${fmtCurrency(amt, cur)}！`);
+          });
         };
 
-        state.transactions.unshift(record);
-        ui.month = record.date.slice(0, 7);
-        ui.tab = 'overview';
-        saveState();
-        render();
-
-        const w = getWallet(record.walletId);
-        const c = getCategory(record.categoryId);
-        const typeLabel = record.type === 'income' ? '收入' : (record.type === 'transfer' ? '增值轉帳' : '支出');
-        const sign = record.type === 'income' ? '+' : (record.type === 'transfer' ? '' : '-');
-        const amtColor = record.type === 'income' ? 'var(--income)' : (record.type === 'transfer' ? 'var(--transfer)' : 'var(--expense)');
-
-        openModal(`
-          <div style="background:linear-gradient(135deg,#16A34A,#15803D);color:#fff;margin:-18px -18px 0;padding:14px 18px;border-bottom:3px solid var(--outline);display:flex;align-items:center;justify-content:space-between;gap:10px;">
-            <div>
-              <div style="font-size:11px;font-weight:800;color:#FEF08A;">⚡ 截圖自動分析完成（100% 本機離線）</div>
-              <h2 style="margin:2px 0 0;font-size:17px;font-weight:900;color:#fff;">已自動寫入你的帳本！</h2>
-            </div>
-            <span class="wallet-badge" style="background:${escapeHtml(w.color)}">${escapeHtml(w.short)}</span>
-          </div>
-          <div class="info-box" style="display:flex;flex-direction:column;gap:8px;background:var(--surface);">
-            <div style="display:flex;justify-content:space-between;align-items:baseline;">
-              <strong style="font-size:16px;color:var(--ink);">${record.type === 'transfer' ? '⇄' : c.icon} ${escapeHtml(record.merchant)}</strong>
-              <strong class="num" style="font-size:20px;color:${amtColor};">${sign}${fmtCurrency(record.amount, record.currency)}</strong>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:12px;">
-              <span class="badge">${escapeHtml(typeLabel)}</span>
-              <span class="badge"><span class="wallet-dot" style="background:${escapeHtml(w.color)}"></span>${escapeHtml(w.name)}${record.toWalletId ? ` → ${escapeHtml(getWallet(record.toWalletId).name)}` : ''}</span>
-              ${record.type !== 'transfer' ? `<span class="badge">${c.icon} ${escapeHtml(c.name)}</span>` : ''}
-              <span class="badge num">${escapeHtml(record.date)}</span>
-              ${record.currency !== 'HKD' ? `<span class="badge num">≈ ${fmtHKD(toHKD(record.amount, record.currency))}</span>` : ''}
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;">
-            <button id="auto-undo-btn" class="btn btn-danger btn-sm" type="button">↩️ 撤銷這筆</button>
-            <button id="auto-edit-btn" class="btn btn-secondary btn-sm" type="button">✏️ 修改</button>
-            <button class="btn btn-primary" style="flex:1;" type="button" onclick="window.__app.closeModal()">✓ 好，完成</button>
-          </div>
-        `);
-
-        document.getElementById('auto-edit-btn').addEventListener('click', () => openTxModal(null, record.id));
-        document.getElementById('auto-undo-btn').addEventListener('click', () => {
-          state.transactions = state.transactions.filter(t => t.id !== record.id);
-          saveState();
-          closeModal();
-          render();
-          showToast('已撤銷剛剛的自動入帳');
-        });
-        return record;
+        renderConfirm();
+        return parsed;
       }
 
       async function readClipboardAndAutoSave() {
@@ -3051,13 +3181,9 @@
               return;
             }
             if (state.lastClipboardRaw && state.lastClipboardRaw === trimmed) {
-              if (!confirm('這張截圖剛才已經自動入帳過，確定要重複記多一次嗎？')) return;
+              if (!confirm('這張截圖剛才已經入帳過，確定要重複記多一次嗎？')) return;
             }
-            const saved = autoSaveFromScreenshot(trimmed);
-            if (saved) {
-              state.lastClipboardRaw = trimmed;
-              saveState();
-            }
+            autoSaveFromScreenshot(trimmed);
             return;
           }
         } catch (err) {
@@ -3069,25 +3195,21 @@
       function openQuickClipboardModal() {
         openModal(`
           <div class="modal-head">
-            <h2>⚡ 貼上截圖文字立即自動入帳</h2>
+            <h2>⚡ 貼上截圖文字立即分析</h2>
             <button class="icon-btn" type="button" onclick="window.__app.closeModal()">✕</button>
           </div>
-          <p class="card-subtitle" style="margin:0;">點下方輸入框按「貼上」，本機一貼上就會自動分析並寫入帳本（不經 Safari）。</p>
+          <p class="card-subtitle" style="margin:0;">點下方輸入框按「貼上」，本機一貼上就會自動分析並跳出確認卡（不經 Safari）。</p>
           <textarea id="quick-clip-ta" class="textarea" placeholder="點一下這裡並按「貼上」..." autofocus></textarea>
           <div style="display:flex;gap:8px;">
             <button class="btn btn-secondary" type="button" onclick="window.__app.closeModal()">取消</button>
-            <button id="quick-clip-go" class="btn btn-primary" style="flex:1;" type="button">⚡ 立即分析入帳</button>
+            <button id="quick-clip-go" class="btn btn-primary" style="flex:1;" type="button">⚡ 立即分析</button>
           </div>
         `);
         const ta = document.getElementById('quick-clip-ta');
         const run = (val) => {
           const trimmed = String(val || '').trim();
           if (!trimmed) return showToast('請先貼上截圖文字');
-          const saved = autoSaveFromScreenshot(trimmed);
-          if (saved) {
-            state.lastClipboardRaw = trimmed;
-            saveState();
-          }
+          autoSaveFromScreenshot(trimmed);
         };
         if (ta) {
           ta.addEventListener('paste', () => {

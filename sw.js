@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pocket-ledger-hk-v4';
+const CACHE_NAME = 'pocket-ledger-hk-v5';
 const ASSETS = [
   './',
   './index.html',
