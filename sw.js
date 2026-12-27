@@ -1,7 +1,8 @@
-const CACHE_NAME = 'pocket-ledger-hk-v5';
+const CACHE_NAME = 'pocket-ledger-hk-v6';
 const ASSETS = [
   './',
   './index.html',
+  './buddy.gif',
   './manifest.webmanifest',
   './apple-touch-icon.png',
   './icon-192.png',

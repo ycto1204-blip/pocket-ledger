@@ -790,7 +790,7 @@
       border: 2px solid var(--border-soft);
     }
 
-    /* Battle-Menu Bottom Navigation */
+    /* Battle-Menu Bottom Navigation (Option C) */
     .bottom-nav {
       position: fixed;
       left: 0;
@@ -799,7 +799,7 @@
       z-index: 40;
       background: var(--surface);
       border-top: 3px solid var(--outline);
-      padding: 7px 8px calc(7px + var(--safe-bottom));
+      padding: 6px 8px calc(6px + var(--safe-bottom));
     }
 
     .bottom-nav-inner {
@@ -807,6 +807,7 @@
       margin: 0 auto;
       display: grid;
       grid-template-columns: repeat(5, 1fr);
+      align-items: end;
       gap: 4px;
     }
 
@@ -815,7 +816,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 3px;
+      gap: 2px;
       padding: 6px 2px;
       border: 2px solid transparent;
       background: transparent;
@@ -824,12 +825,327 @@
       font-weight: 800;
       cursor: pointer;
       border-radius: 12px;
+      transition: transform 0.08s;
     }
+    .nav-btn:active { transform: translateY(1px); }
     .nav-btn.active {
       background: var(--poke-yellow);
       color: #182032;
       border-color: var(--outline);
       box-shadow: 0 2px 0 var(--outline);
+    }
+    .nav-btn.nav-snap {
+      background: rgba(255, 203, 5, 0.22);
+      color: var(--ink);
+      border-color: var(--border-soft);
+    }
+    [data-theme="dark"] .nav-btn.nav-snap {
+      background: rgba(255, 203, 5, 0.16);
+      color: #FFCB05;
+      border-color: #334873;
+    }
+    .nav-btn.nav-snap:active {
+      background: var(--poke-yellow);
+      color: #182032;
+    }
+
+    /* Raised Center Pokéball +記帳 Button */
+    .nav-btn-add {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 2px;
+      padding: 0 2px 4px;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .pokeball-fab {
+      width: 50px;
+      height: 50px;
+      margin-top: -22px;
+      border-radius: 50%;
+      border: 3px solid var(--outline);
+      background: linear-gradient(180deg, #E3350D 0%, #E3350D 46%, #182032 46%, #182032 54%, #FFFFFF 54%, #FFFFFF 100%);
+      box-shadow: 0 4px 0 var(--outline);
+      display: grid;
+      place-items: center;
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+    .nav-btn-add:active .pokeball-fab {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 var(--outline);
+    }
+    .pokeball-fab-center {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #FFCB05;
+      border: 2.5px solid #182032;
+      color: #182032;
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    /* 得意仔 Partner Buddy Card & Compact Summary */
+    .buddy-overview-card {
+      background: linear-gradient(165deg, #2A75BB 0%, #1D4ED8 100%);
+      color: #FFFFFF;
+      border: 2.5px solid var(--outline);
+      border-radius: var(--radius-lg);
+      padding: 12px 14px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    [data-theme="dark"] .buddy-overview-card {
+      background: linear-gradient(165deg, #1E3A8A 0%, #1E293B 100%);
+    }
+
+    .buddy-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .buddy-avatar-wrap {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      user-select: none;
+      background: none;
+      border: none;
+      padding: 0;
+    }
+    .buddy-frame {
+      width: 76px;
+      height: 68px;
+      border-radius: 16px;
+      background: #FFFDF5;
+      border: 2.5px solid var(--outline);
+      box-shadow: 0 3px 0 var(--outline);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      transition: transform 0.15s ease;
+    }
+    .buddy-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .buddy-frame.hop {
+      animation: buddyHop 0.42s ease;
+    }
+    @keyframes buddyHop {
+      0% { transform: translateY(0) scale(1); }
+      35% { transform: translateY(-9px) scale(1.06); }
+      65% { transform: translateY(0) scale(0.96); }
+      100% { transform: translateY(0) scale(1); }
+    }
+    .buddy-name-tag {
+      font-size: 11px;
+      font-weight: 900;
+      color: #182032;
+      background: #FFCB05;
+      border: 1.8px solid var(--outline);
+      border-radius: 999px;
+      padding: 1px 8px;
+      line-height: 1.3;
+      box-shadow: 0 1.5px 0 var(--outline);
+      white-space: nowrap;
+    }
+
+    .buddy-right {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .buddy-bubble {
+      position: relative;
+      background: #FFFFFF;
+      color: #182032;
+      border: 2.5px solid var(--outline);
+      border-radius: 14px;
+      padding: 9px 11px;
+      font-size: 12.5px;
+      font-weight: 800;
+      line-height: 1.42;
+      box-shadow: 0 3px 0 var(--outline);
+      cursor: pointer;
+    }
+    [data-theme="dark"] .buddy-bubble {
+      background: #0F172A;
+      color: #F8FAFC;
+      border-color: #FFCB05;
+    }
+    .buddy-bubble::before {
+      content: "";
+      position: absolute;
+      left: -8px;
+      top: 18px;
+      width: 11px;
+      height: 11px;
+      background: inherit;
+      border-left: 2.5px solid var(--outline);
+      border-bottom: 2.5px solid var(--outline);
+      transform: rotate(45deg);
+    }
+    [data-theme="dark"] .buddy-bubble::before {
+      border-color: #FFCB05;
+    }
+    .buddy-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .buddy-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.18);
+      color: #FFFFFF;
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      border-radius: 999px;
+      padding: 2px 9px;
+      cursor: pointer;
+    }
+    .buddy-pill-btn:active { transform: translateY(1px); }
+
+    .compact-month-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1.5px solid rgba(255, 255, 255, 0.22);
+    }
+    .compact-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .compact-metric-box {
+      background: rgba(15, 23, 42, 0.24);
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      border-radius: 11px;
+      padding: 6px 8px;
+    }
+    .compact-metric-label {
+      font-size: 10.5px;
+      color: rgba(255, 255, 255, 0.82);
+      font-weight: 700;
+    }
+    .compact-metric-val {
+      font-size: 13.5px;
+      font-weight: 900;
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slim-hp-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.28);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      padding: 4px 10px 4px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .slim-hp-wrap .progress-track {
+      flex: 1;
+      height: 8px;
+      border-width: 1.5px;
+    }
+
+    /* Mini Wallet Strip */
+    .wallet-strip-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 2px solid var(--border-soft);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 2px 0 rgba(24, 32, 50, 0.12);
+    }
+    .wallet-strip-chip.active {
+      background: var(--poke-yellow);
+      color: #182032;
+      border-color: var(--outline);
+      box-shadow: 0 2px 0 var(--outline);
+    }
+    .wallet-strip-bal {
+      font-size: 11px;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+    .wallet-strip-chip.active .wallet-strip-bal {
+      color: #3B4963;
+    }
+
+    /* Badge Case Grid */
+    .badge-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .gym-badge-card {
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      background: var(--surface-subtle);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .gym-badge-card.locked {
+      opacity: 0.52;
+      filter: grayscale(0.8);
+      border-style: dashed;
+    }
+    .gym-badge-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--poke-yellow);
+      border: 2px solid var(--outline);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .gym-badge-card.locked .gym-badge-icon {
+      background: var(--surface-muted);
     }
 
     /* Modal / Bottom Sheet */
@@ -949,8 +1265,8 @@
         </button>
       </div>
       <div class="topbar-actions">
+        <button id="sound-toggle-btn" class="icon-btn" type="button" aria-label="開關 8-bit 音效" title="開關音效"></button>
         <button id="theme-toggle-btn" class="icon-btn" type="button" aria-label="切換深淺色主題" title="切換主題"></button>
-        <button id="top-add-btn" class="btn btn-top-add btn-sm" type="button">＋ 記一筆</button>
       </div>
     </header>
 
@@ -959,20 +1275,20 @@
     <nav class="bottom-nav" aria-label="主導覽">
       <div class="bottom-nav-inner">
         <button class="nav-btn active" data-tab="overview" id="nav-overview" type="button">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-          <span>總覽</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          <span>明細</span>
         </button>
-        <button class="nav-btn" data-tab="wallets" id="nav-wallets" type="button">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M21 12a2 2 0 0 0-2-2h-5a2 2 0 0 0 0 4h5a2 2 0 0 0 2-2z"/></svg>
-          <span>錢包</span>
+        <button class="nav-btn nav-snap" data-nav-action="clipboard-autosave" id="nav-snap" type="button" title="讀取剪貼簿截圖文字自動分析">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          <span>⚡截圖</span>
+        </button>
+        <button class="nav-btn-add" data-nav-action="open-add" id="nav-add" type="button" aria-label="記帳">
+          <span class="pokeball-fab"><span class="pokeball-fab-center">＋</span></span>
+          <span>記帳</span>
         </button>
         <button class="nav-btn" data-tab="analytics" id="nav-analytics" type="button">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
-          <span>圖表預算</span>
-        </button>
-        <button class="nav-btn" data-tab="hub" id="nav-hub" type="button">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-          <span>整合定期</span>
+          <span>圖表</span>
         </button>
         <button class="nav-btn" data-tab="settings" id="nav-settings" type="button">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -1089,6 +1405,10 @@
         return {
           version: 1,
           theme: 'light',
+          buddyName: '得意仔',
+          soundEnabled: true,
+          reconcilePerfectCount: 0,
+          unlockedBadges: [],
           rates: { ...DEFAULT_RATES },
           wallets: DEFAULT_WALLETS.map(w => ({ ...w })),
           categories: DEFAULT_CATEGORIES.map(c => ({ ...c })),
@@ -1144,6 +1464,9 @@
         walletFilter: 'all',
         typeFilter: 'all',
         hubSubTab: 'smart',
+        settingsSubTab: 'general',
+        buddyNotice: '',
+        buddyQuoteIdx: -1,
         parsedQueue: [],
         csvPreview: []
       };
@@ -1167,6 +1490,10 @@
           if (!parsed.budgets) parsed.budgets = { overall: 18000, byCategory: {} };
           if (!parsed.recurring) parsed.recurring = [];
           if (!parsed.transactions) parsed.transactions = [];
+          if (!parsed.buddyName || typeof parsed.buddyName !== 'string') parsed.buddyName = '得意仔';
+          if (typeof parsed.soundEnabled !== 'boolean') parsed.soundEnabled = true;
+          if (typeof parsed.reconcilePerfectCount !== 'number') parsed.reconcilePerfectCount = 0;
+          if (!Array.isArray(parsed.unlockedBadges)) parsed.unlockedBadges = [];
           return parsed;
         } catch (err) {
           return createSeedData();
@@ -1740,7 +2067,51 @@
         if (e.target.id === 'modal-backdrop') closeModal();
       });
 
-      // === THEME ===
+      // === THEME & 8-BIT RETRO SFX ===
+      let audioCtx = null;
+      function playSfx(kind = 'tap') {
+        if (!state.soundEnabled) return;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const seqs = {
+            tap: [[587.3, 0.05, 'triangle'], [880, 0.07, 'triangle']],
+            save: [[523.25, 0.06, 'square'], [659.25, 0.06, 'square'], [783.99, 0.1, 'square']],
+            income: [[587.3, 0.06, 'triangle'], [783.99, 0.06, 'triangle'], [1046.5, 0.14, 'triangle']],
+            badge: [[523.25, 0.07, 'square'], [659.25, 0.07, 'square'], [783.99, 0.07, 'square'], [1046.5, 0.18, 'square']]
+          };
+          const notes = seqs[kind] || seqs.tap;
+          let t = now;
+          for (const [freq, dur, wave] of notes) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = wave;
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.055, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + dur + 0.01);
+            t += dur * 0.92;
+          }
+        } catch (e) {
+          // Ignore audio restrictions silently
+        }
+      }
+
+      function applySoundIcon() {
+        const btn = document.getElementById('sound-toggle-btn');
+        if (!btn) return;
+        btn.innerHTML = state.soundEnabled
+          ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>'
+          : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+        btn.title = state.soundEnabled ? '8-bit 音效：開（按此靜音）' : '8-bit 音效：關（按此開啟）';
+      }
+
       function applyTheme() {
         document.documentElement.setAttribute('data-theme', state.theme || 'light');
         const btn = document.getElementById('theme-toggle-btn');
@@ -1749,10 +2120,22 @@
           : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
       }
 
+      const soundBtnEl = document.getElementById('sound-toggle-btn');
+      if (soundBtnEl) {
+        soundBtnEl.addEventListener('click', () => {
+          state.soundEnabled = !state.soundEnabled;
+          saveState();
+          applySoundIcon();
+          if (state.soundEnabled) playSfx('tap');
+          showToast(state.soundEnabled ? '🔊 已開啟 8-bit 復古音效' : '🔇 已靜音');
+        });
+      }
+
       document.getElementById('theme-toggle-btn').addEventListener('click', () => {
         state.theme = state.theme === 'dark' ? 'light' : 'dark';
         saveState();
         applyTheme();
+        playSfx('tap');
       });
 
       document.getElementById('privacy-pill-btn').addEventListener('click', () => {
@@ -1771,18 +2154,164 @@
         `);
       });
 
-      document.getElementById('top-add-btn').addEventListener('click', () => openTxModal());
+      // === 得意仔 PARTNER BUDDY, STREAK & 8 GYM BADGES ===
+      function getTrackingStreak() {
+        const dateSet = new Set(state.transactions.map(t => t.date).filter(Boolean));
+        if (!dateSet.size) return 0;
+        const d = new Date();
+        const fmt = (dt) => `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
+        if (!dateSet.has(fmt(d))) d.setDate(d.getDate() - 1);
+        let streak = 0;
+        while (dateSet.has(fmt(d))) {
+          streak++;
+          d.setDate(d.getDate() - 1);
+        }
+        return streak;
+      }
+
+      function computeBadges() {
+        const txs = state.transactions || [];
+        const curStats = getMonthStats(currentMonthStr());
+        const overallBudget = Number((state.budgets && state.budgets.overall) || 0);
+        const snapCount = txs.filter(t => (t.tags || []).includes('截圖記帳')).length;
+        const usedWallets = new Set(txs.map(t => t.walletId).filter(Boolean)).size;
+        const streak = getTrackingStreak();
+        const list = [
+          { id: 'first_tx', icon: '🌱', name: '初出茅廬', desc: '記下人生第 1 筆本機帳目', unlocked: txs.length >= 1 },
+          { id: 'snap_3', icon: '⚡', name: '閃電截圖手', desc: '使用截圖記帳累計滿 3 筆', unlocked: snapCount >= 3 },
+          { id: 'streak_3', icon: '🔥', name: '三日打卡徽章', desc: '連續 3 日均有記帳紀錄', unlocked: streak >= 3 },
+          { id: 'streak_7', icon: '🏆', name: '一週堅持徽章', desc: '連續 7 日不間斷記帳', unlocked: streak >= 7 },
+          { id: 'reconcile_1', icon: '⚖️', name: '零漏記大師', desc: '完成至少 1 次錢包餘額完全吻合對帳', unlocked: (state.reconcilePerfectCount || 0) >= 1 },
+          { id: 'wallets_3', icon: '💳', name: '多錢包達人', desc: '整合管理 3 個或以上香港電子錢包', unlocked: usedWallets >= 3 },
+          { id: 'saver_month', icon: '💰', name: '儲蓄道館館主', desc: '本月收支淨結餘為正數', unlocked: curStats.income > 0 && curStats.net > 0 },
+          { id: 'hp_guard', icon: '💚', name: 'HP 守門員', desc: '本月支出維持於總預算 80% 以下', unlocked: overallBudget > 0 && curStats.expense > 0 && curStats.expense < overallBudget * 0.8 }
+        ];
+        // Preserve previously earned badges so users never lose unlocked milestones
+        const saved = new Set(state.unlockedBadges || []);
+        for (const b of list) {
+          if (saved.has(b.id)) b.unlocked = true;
+        }
+        return list;
+      }
+
+      function checkBadgesAndCelebrate() {
+        const badges = computeBadges();
+        const saved = new Set(state.unlockedBadges || []);
+        const newly = badges.filter(b => b.unlocked && !saved.has(b.id));
+        if (newly.length > 0) {
+          state.unlockedBadges = badges.filter(b => b.unlocked).map(b => b.id);
+          saveState();
+          playSfx('badge');
+          ui.buddyNotice = `🏅 恭喜你解鎖咗【${newly[0].name}】徽章！${state.buddyName || '得意仔'}幫你拍晒手掌呀～`;
+          showToast(`🏅 解鎖新徽章：${newly[0].icon} ${newly[0].name}！`);
+          return newly[0];
+        }
+        return null;
+      }
+
+      function setBuddyReaction(kind, detail = {}) {
+        const name = state.buddyName || '得意仔';
+        if (kind === 'expense') {
+          const pool = [
+            `記低咗「${detail.merchant || '呢筆支出'}」${detail.amtStr || ''}啦！清清楚楚最安心～`,
+            `搞掂！每記低一筆使費，${name}都覺得你好叻仔呀！`,
+            `收妥單據！${detail.amtStr || ''}已經寫入本機帳本，零漏記！`
+          ];
+          ui.buddyNotice = pool[Math.floor(Math.random() * pool.length)];
+        } else if (kind === 'income') {
+          ui.buddyNotice = `嘩！入帳 ${detail.amtStr || ''}！荷包即刻回晒血呀～✨`;
+        } else if (kind === 'transfer') {
+          ui.buddyNotice = `轉帳／增值記低晒！各個電子錢包餘額都對得啱啱好！`;
+        } else if (kind === 'screenshot') {
+          ui.buddyNotice = `⚡ 閃電截圖記帳成功！${detail.amtStr || ''}一秒搞掂，快過十萬伏特！`;
+        } else if (kind === 'reconcile_perfect') {
+          ui.buddyNotice = `💯 ${detail.wallet || '錢包'} 一蚊都無漏！你真係香港對帳大師！`;
+        } else if (kind === 'reconcile_adjust') {
+          ui.buddyNotice = `幫你校準咗 ${detail.wallet || '錢包'} 餘額啦，以後唔怕漏數～`;
+        }
+      }
+
+      const BUDDY_PEP_TALKS = [
+        (n) => `今日都有乖乖記帳呀？${n}喺度陪住你一齊儲錢！✨`,
+        (n) => `電子支付咁多款，記低一筆就唔怕月尾唔知啲錢去咗邊～`,
+        (n) => `買完嘢機背點兩下截圖，再按下面「⚡截圖」，一秒就記完啦！`,
+        (n) => `唔洗壓力大，慢慢養成習慣，${n}永遠幫你打氣！💪`,
+        (n) => `間唔中去「設定 → 錢包對帳」核對下餘額，保證零漏記！`,
+        (n) => `所有數簿只存喺你部電話入面，${n}幫你睇實晒唔會外洩！🔒`
+      ];
+
+      function getBuddyMessage(stats, overallBudget) {
+        const name = state.buddyName || '得意仔';
+        if (ui.buddyNotice) return ui.buddyNotice;
+        if (ui.buddyQuoteIdx >= 0) {
+          return BUDDY_PEP_TALKS[ui.buddyQuoteIdx % BUDDY_PEP_TALKS.length](name);
+        }
+        const streak = getTrackingStreak();
+        if (overallBudget > 0 && stats.expense >= overallBudget) {
+          return `本月預算 HP 紅血啦！${name}陪你一齊忍下手，一齊守住荷包！`;
+        }
+        if (overallBudget > 0 && stats.expense >= overallBudget * 0.8) {
+          const pct = Math.round((stats.expense / overallBudget) * 100);
+          return `本月預算用咗 ${pct}% 喇～黃燈提醒中，買嘢前記得諗多一秒呀！`;
+        }
+        if (streak >= 3) {
+          return `連續記帳第 ${streak} 日喇！${name}好為你驕傲，繼續保持呢個節奏！🔥`;
+        }
+        if (stats.net > 0 && stats.expense > 0) {
+          return `本月暫時淨結餘 ${fmtHKD(stats.net)}，理財進度好靚仔呀！繼續加油～✨`;
+        }
+        const hr = new Date().getHours();
+        if (hr < 12) return `早晨呀！食早餐搭車記得隨手記低，${name}陪你展開新一日！☀️`;
+        if (hr < 18) return `午安！晏晝食飯或者買嘢飲，截圖或者按下面＋記帳都好方便～`;
+        return `辛苦晒一日啦！臨瞓前睇睇今日啲使費，${name}陪你輕鬆理財🌙`;
+      }
+
+      function openBadgesModal() {
+        const badges = computeBadges();
+        const unlockedCount = badges.filter(b => b.unlocked).length;
+        const streak = getTrackingStreak();
+        openModal(`
+          <div class="modal-head">
+            <h2>🏅 香港理財道館徽章（${unlockedCount}/8）</h2>
+            <button class="icon-btn" type="button" onclick="window.__app.closeModal()">✕</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--surface-subtle);border:2px solid var(--border);">
+            <div class="buddy-frame" style="width:62px;height:56px;flex-shrink:0;">
+              <img src="./buddy.gif" alt="${escapeHtml(state.buddyName || '得意仔')}" />
+            </div>
+            <div style="font-size:12.5px;font-weight:700;color:var(--ink);">
+              <div><strong>${escapeHtml(state.buddyName || '得意仔')}</strong>：你已經收集咗 <strong>${unlockedCount} / 8</strong> 枚徽章！</div>
+              <div style="color:var(--ink-muted);margin-top:3px;">目前連續記帳：${streak} 日 · 累計紀錄：${state.transactions.length} 筆</div>
+            </div>
+          </div>
+          <div class="badge-grid">
+            ${badges.map(b => `
+              <div class="gym-badge-card ${b.unlocked ? '' : 'locked'}">
+                <div class="gym-badge-icon">${b.icon}</div>
+                <div style="min-width:0;">
+                  <div style="font-size:12.5px;font-weight:900;color:var(--ink);">${escapeHtml(b.name)}</div>
+                  <div style="font-size:11px;color:var(--ink-muted);margin-top:2px;line-height:1.35;">${escapeHtml(b.desc)}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <button class="btn btn-primary btn-block" type="button" onclick="window.__app.closeModal()">繼續努力！</button>
+        `);
+      }
 
       // === RENDERERS ===
       function render() {
-        document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (ui.tab === 'wallets') { ui.tab = 'settings'; ui.settingsSubTab = 'wallets'; }
+        else if (ui.tab === 'hub') {
+          ui.tab = 'settings';
+          ui.settingsSubTab = ui.hubSubTab === 'recurring' ? 'recurring' : 'tools';
+        }
+        document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => {
           btn.classList.toggle('active', btn.dataset.tab === ui.tab);
         });
         const main = document.getElementById('main-content');
         if (ui.tab === 'overview') main.innerHTML = renderOverview();
-        else if (ui.tab === 'wallets') main.innerHTML = renderWallets();
         else if (ui.tab === 'analytics') main.innerHTML = renderAnalytics();
-        else if (ui.tab === 'hub') main.innerHTML = renderHub();
         else if (ui.tab === 'settings') main.innerHTML = renderSettings();
         bindDynamicEvents();
       }
@@ -1794,6 +2323,9 @@
         const overallBudget = Number((state.budgets && state.budgets.overall) || 0);
         const budgetPct = overallBudget > 0 ? Math.min(100, Math.round((stats.expense / overallBudget) * 100)) : 0;
         const budgetStatus = overallBudget > 0 && stats.expense >= overallBudget ? 'over' : (budgetPct >= 80 ? 'warn' : '');
+        const badges = computeBadges();
+        const unlockedCount = badges.filter(b => b.unlocked).length;
+        const buddyMsg = getBuddyMessage(stats, overallBudget);
 
         let filtered = getMonthTransactions(ui.month);
         if (ui.walletFilter !== 'all') {
@@ -1823,136 +2355,117 @@
         const dateKeys = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
 
         return `
-          <section class="card hero-card">
-            <div class="month-nav">
+          <section class="buddy-overview-card">
+            <div class="buddy-row">
+              <button class="buddy-avatar-wrap" type="button" data-action="buddy-tap" title="點一點與${escapeHtml(state.buddyName || '得意仔')}互動">
+                <div class="buddy-frame" id="buddy-frame">
+                  <img src="./buddy.gif" alt="${escapeHtml(state.buddyName || '得意仔')}" />
+                </div>
+                <span class="buddy-name-tag">${escapeHtml(state.buddyName || '得意仔')}</span>
+              </button>
+              <div class="buddy-right">
+                <div class="buddy-bubble" data-action="buddy-tap" role="button" tabindex="0">
+                  ${escapeHtml(buddyMsg)}
+                </div>
+                <div class="buddy-meta-row">
+                  <button class="buddy-pill-btn" type="button" data-action="open-badges">🏅 徽章 ${unlockedCount}/8</button>
+                  <button class="buddy-pill-btn num" type="button" data-action="goto-wallets" title="檢視各錢包與對帳">總資產 ${fmtHKD(netWorth)} ›</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="compact-month-bar">
               <div class="month-pill">
                 <button type="button" data-action="prev-month" aria-label="上一個月">‹</button>
                 <span class="month-label num">${formatMonthLabel(ui.month)}</span>
                 <button type="button" data-action="next-month" aria-label="下一個月">›</button>
               </div>
-              <button type="button" data-action="open-rates" style="background:#FFCB05;color:#182032;border:2px solid #182032;box-shadow:0 2px 0 #182032;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800;cursor:pointer;">
+              <button type="button" data-action="open-rates" style="background:#FFCB05;color:#182032;border:2px solid #182032;box-shadow:0 2px 0 #182032;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:800;cursor:pointer;">
                 ¥1 = HK$${state.rates.CNY} ✎
               </button>
             </div>
-            <div class="hero-net-label">全部錢包總資產（折合港幣）</div>
-            <div class="hero-net-value num">${fmtHKD(netWorth)}</div>
-            <div class="hero-metrics">
-              <div>
-                <div class="hero-metric-label">本月支出</div>
-                <div class="hero-metric-val num">${fmtHKD(stats.expense)}</div>
+
+            <div class="compact-metrics">
+              <div class="compact-metric-box">
+                <div class="compact-metric-label">本月支出</div>
+                <div class="compact-metric-val num" style="color:#FECACA;">${fmtHKD(stats.expense)}</div>
               </div>
-              <div>
-                <div class="hero-metric-label">本月收入</div>
-                <div class="hero-metric-val num">${fmtHKD(stats.income)}</div>
+              <div class="compact-metric-box">
+                <div class="compact-metric-label">本月收入</div>
+                <div class="compact-metric-val num" style="color:#BBF7D0;">${fmtHKD(stats.income)}</div>
               </div>
-              <div>
-                <div class="hero-metric-label">本月結餘</div>
-                <div class="hero-metric-val num">${fmtHKD(stats.net, true)}</div>
+              <div class="compact-metric-box">
+                <div class="compact-metric-label">本月結餘</div>
+                <div class="compact-metric-val num" style="color:#FEF08A;">${fmtHKD(stats.net, true)}</div>
               </div>
             </div>
-          </section>
 
-          <button class="btn btn-primary btn-block" type="button" data-action="clipboard-autosave" style="padding:13px 16px;border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;">
-            <span style="display:flex;align-items:center;gap:10px;">
-              <span style="width:36px;height:36px;border-radius:11px;background:#E3350D;color:#FFFFFF;border:2px solid #182032;display:grid;place-items:center;font-size:18px;flex-shrink:0;">⚡</span>
-              <span>
-                <span style="display:block;font-size:15px;font-weight:900;color:#182032;line-height:1.2;">一鍵讀取截圖文字自動入帳</span>
-                <span style="display:block;font-size:11px;font-weight:700;color:#3B4963;margin-top:2px;">機背點兩下截圖後按這裡 · 不經 Safari、零暴露</span>
-              </span>
-            </span>
-            <span style="font-size:18px;font-weight:900;color:#182032;">›</span>
-          </button>
-
-          <section class="quick-grid">
-            <button class="quick-btn" type="button" data-action="goto-smart">
-              <span class="q-icon" style="background:#FFCB05;color:#182032;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
-              </span>
-              智慧貼上入帳
-            </button>
-            <button class="quick-btn" type="button" data-action="open-add-expense">
-              <span class="q-icon" style="background:#E3350D;color:#FFFFFF;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg>
-              </span>
-              快速記一筆
-            </button>
-            <button class="quick-btn" type="button" data-action="open-transfer">
-              <span class="q-icon" style="background:#2A75BB;color:#FFFFFF;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-              </span>
-              增值 / 轉帳
-            </button>
-          </section>
-
-          ${dueRecurring.length > 0 ? `
-            <div class="alert-strip">
-              <span>⚡ 本月有 ${dueRecurring.length} 項定期帳單待入帳（如 ${escapeHtml(dueRecurring[0].name)}）</span>
-              <button class="btn btn-sm" style="background:#E3350D;color:#fff;" type="button" data-action="goto-recurring">前往處理</button>
-            </div>
-          ` : ''}
-
-          ${overallBudget > 0 ? `
-            <section class="card" style="padding:13px 16px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13px;">
-                <strong>本月總預算 HP</strong>
-                <span class="num" style="font-weight:800;color:${budgetStatus === 'over' ? 'var(--expense)' : (budgetStatus === 'warn' ? 'var(--warning)' : 'var(--ink)')}">
-                  ${fmtHKD(stats.expense)} / ${fmtHKD(overallBudget)} (${budgetPct}%)
-                </span>
-              </div>
-              <div class="hp-shell">
-                <span class="hp-tag">HP</span>
+            ${overallBudget > 0 ? `
+              <div class="slim-hp-wrap" data-action="goto-analytics" title="點此管理每月分類預算">
+                <span style="color:#FFCB05;font-weight:900;">HP</span>
                 <div class="progress-track">
                   <div class="progress-fill ${budgetStatus}" style="width:${budgetPct}%"></div>
                 </div>
+                <span class="num">${stats.expense > overallBudget ? `超支 ${fmtHKD(stats.expense - overallBudget)}` : `剩 ${fmtHKD(overallBudget - stats.expense)}`}</span>
               </div>
-              <div style="margin-top:7px;font-size:12px;color:var(--ink-muted);font-weight:700;display:flex;justify-content:space-between;">
-                <span>${stats.expense > overallBudget ? `已超支 ${fmtHKD(stats.expense - overallBudget)}` : `剩餘可用 ${fmtHKD(overallBudget - stats.expense)}`}</span>
-                <button type="button" data-action="goto-analytics" style="background:none;border:none;color:var(--poke-blue);font-weight:800;cursor:pointer;padding:0;font-size:12px;">管理分類預算 →</button>
-              </div>
-            </section>
+            ` : ''}
+          </section>
+
+          ${dueRecurring.length > 0 ? `
+            <div class="alert-strip" style="padding:9px 12px;">
+              <span>⚡ 本月有 ${dueRecurring.length} 項定期帳單待入帳（${escapeHtml(dueRecurring[0].name)}）</span>
+              <button class="btn btn-sm" style="background:#E3350D;color:#fff;flex-shrink:0;" type="button" data-action="goto-recurring">處理</button>
+            </div>
           ` : ''}
 
-          <section class="card">
-            <div class="card-header" style="margin-bottom:10px;">
-              <div>
-                <h2 class="card-title">本月收支明細</h2>
-                <p class="card-subtitle">共 ${filtered.length} 筆紀錄</p>
-              </div>
-              <select id="type-filter-select" class="select" style="width:auto;padding:6px 10px;font-size:12px;">
-                <option value="all" ${ui.typeFilter === 'all' ? 'selected' : ''}>全部類型</option>
-                <option value="expense" ${ui.typeFilter === 'expense' ? 'selected' : ''}>僅支出</option>
-                <option value="income" ${ui.typeFilter === 'income' ? 'selected' : ''}>僅收入</option>
-                <option value="transfer" ${ui.typeFilter === 'transfer' ? 'selected' : ''}>僅增值/轉帳</option>
-              </select>
+          <div class="scroll-row" aria-label="錢包快速篩選與餘額">
+            <button class="wallet-strip-chip ${ui.walletFilter === 'all' ? 'active' : ''}" type="button" data-wallet-filter="all">全部錢包</button>
+            ${state.wallets.map(w => {
+              const bal = calcWalletBalance(w);
+              return `
+                <button class="wallet-strip-chip ${ui.walletFilter === w.id ? 'active' : ''}" type="button" data-wallet-filter="${escapeHtml(w.id)}">
+                  <span class="wallet-dot" style="background:${escapeHtml(w.color)}"></span>
+                  <span>${escapeHtml(w.name)}</span>
+                  <span class="wallet-strip-bal num">${fmtCurrency(bal, w.currency)}</span>
+                </button>
+              `;
+            }).join('')}
+            <button class="wallet-strip-chip" type="button" data-action="${ui.walletFilter !== 'all' ? 'reconcile-selected' : 'goto-wallets'}" style="border-color:var(--poke-blue);color:var(--poke-blue);">
+              ⚖️ ${ui.walletFilter !== 'all' ? `對帳 ${escapeHtml(getWallet(ui.walletFilter).name)}` : '管理／對帳'}
+            </button>
+          </div>
+
+          <section class="card" style="padding:14px;">
+            <div class="segmented" style="margin-bottom:10px;" role="tablist" aria-label="收支篩選">
+              <button type="button" class="${ui.typeFilter === 'all' ? 'active' : ''}" data-type-seg="all">全部</button>
+              <button type="button" class="${ui.typeFilter === 'expense' ? 'active' : ''}" data-type-seg="expense">支出</button>
+              <button type="button" class="${ui.typeFilter === 'income' ? 'active' : ''}" data-type-seg="income">收入</button>
+              <button type="button" class="${ui.typeFilter === 'transfer' ? 'active' : ''}" data-type-seg="transfer">轉帳</button>
             </div>
 
-            <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
-              <input id="tx-search-input" class="input" type="search" placeholder="搜尋商戶、分類、備註或標籤（如 大家樂、PPS、淘寶）..." value="${escapeHtml(ui.search)}" />
-              <div class="scroll-row">
-                <button class="chip ${ui.walletFilter === 'all' ? 'active' : ''}" type="button" data-wallet-filter="all">全部錢包</button>
-                ${state.wallets.map(w => `
-                  <button class="chip ${ui.walletFilter === w.id ? 'active' : ''}" type="button" data-wallet-filter="${escapeHtml(w.id)}">
-                    <span class="wallet-dot" style="background:${escapeHtml(w.color)}"></span>
-                    ${escapeHtml(w.name)}
-                  </button>
-                `).join('')}
-              </div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+              <input id="tx-search-input" class="input" style="padding:8px 11px;font-size:13px;" type="search" placeholder="搜尋商戶、分類、備註（如 大家樂、PayMe、淘寶）..." value="${escapeHtml(ui.search)}" />
+              <span class="badge num" style="padding:6px 9px;flex-shrink:0;">${filtered.length} 筆</span>
             </div>
 
             ${dateKeys.length === 0 ? `
-              <div class="empty-state">
-                <div style="font-size:28px;margin-bottom:6px;">🧾</div>
+              <div class="empty-state" style="padding:22px 12px;">
+                <div style="font-size:26px;margin-bottom:6px;">🧾</div>
                 <div>這個月份暫時沒有符合條件的紀錄</div>
-                <button class="btn btn-primary btn-sm" style="margin-top:12px;" type="button" data-action="open-add-expense">新增第一筆紀錄</button>
+                <button class="btn btn-primary btn-sm" style="margin-top:12px;" type="button" data-action="open-add-current">＋ 新增一筆${ui.typeFilter === 'income' ? '收入' : (ui.typeFilter === 'transfer' ? '轉帳' : '支出')}</button>
               </div>
             ` : dateKeys.map(dk => {
               const items = grouped[dk];
               const dayOut = items.filter(t => t.type === 'expense').reduce((s, t) => s + toHKD(t.amount, t.currency), 0);
+              const dayIn = items.filter(t => t.type === 'income').reduce((s, t) => s + toHKD(t.amount, t.currency), 0);
               const dayLabel = dk === todayStr() ? `今天 · ${dk}` : dk;
               return `
                 <div class="tx-group-header">
                   <span>${escapeHtml(dayLabel)}</span>
-                  ${dayOut > 0 ? `<span class="num">支 ${fmtHKD(dayOut)}</span>` : ''}
+                  <span class="num" style="display:flex;gap:8px;">
+                    ${dayIn > 0 ? `<span style="color:var(--income);">收 +${fmtHKD(dayIn)}</span>` : ''}
+                    ${dayOut > 0 ? `<span>支 ${fmtHKD(dayOut)}</span>` : ''}
+                  </span>
                 </div>
                 <div>
                   ${items.map(tx => renderTxRow(tx)).join('')}
@@ -2270,18 +2783,15 @@
       }
 
       function renderHub() {
-        const currentOriginUrl = (window.location.href || '').split('?')[0].split('#')[0];
-        const dueRecurring = state.recurring.filter(r => r.lastPostedMonth !== ui.month);
-
+        const activeHub = ['smart', 'shortcuts', 'csv'].includes(ui.hubSubTab) ? ui.hubSubTab : 'smart';
         return `
           <div class="segmented" role="tablist">
-            <button type="button" class="${ui.hubSubTab === 'smart' ? 'active' : ''}" data-hub-sub="smart">智慧貼上</button>
-            <button type="button" class="${ui.hubSubTab === 'shortcuts' ? 'active' : ''}" data-hub-sub="shortcuts">iOS 捷徑</button>
-            <button type="button" class="${ui.hubSubTab === 'csv' ? 'active' : ''}" data-hub-sub="csv">CSV 匯入</button>
-            <button type="button" class="${ui.hubSubTab === 'recurring' ? 'active' : ''}" data-hub-sub="recurring">定期收支${dueRecurring.length ? ` (${dueRecurring.length})` : ''}</button>
+            <button type="button" class="${activeHub === 'smart' ? 'active' : ''}" data-hub-sub="smart">智慧貼上</button>
+            <button type="button" class="${activeHub === 'shortcuts' ? 'active' : ''}" data-hub-sub="shortcuts">iOS 捷徑</button>
+            <button type="button" class="${activeHub === 'csv' ? 'active' : ''}" data-hub-sub="csv">CSV 匯入</button>
           </div>
 
-          ${ui.hubSubTab === 'smart' ? `
+          ${activeHub === 'smart' ? `
             <section class="card">
               <div class="card-header">
                 <div>
@@ -2358,7 +2868,7 @@
             ` : ''}
           ` : ''}
 
-          ${ui.hubSubTab === 'shortcuts' ? `
+          ${activeHub === 'shortcuts' ? `
             <section class="card">
               <div class="card-header">
                 <div>
@@ -2374,24 +2884,24 @@
               <div class="info-box" style="margin-bottom:12px;border-color:var(--poke-red);background:var(--surface);">
                 <strong style="color:var(--poke-red);">🌟 最推薦（只需 3 個動作・不開 Safari）：手機背後點兩下 → 剪貼簿自動入帳</strong>
                 <ol class="step-list">
-                  <li>打開 iPhone「<strong>捷徑</strong>」App → 建立或修改「<strong>截圖記帳</strong>」捷徑，只需保留以下 <strong>3 個動作</strong>（把原本的 URL 編碼與開啟 URL 全部刪掉）：
+                  <li>打開 iPhone「<strong>捷徑</strong>」App → 建立「<strong>截圖記帳</strong>」捷徑，加入以下 <strong>3 個動作</strong>：
                     <br/>① <strong>拍攝螢幕截圖</strong>
                     <br/>② <strong>從 [螢幕截圖] 提取 [文字]</strong>
                     <br/>③ <strong>拷貝 [已提取的文字] 至剪貼簿</strong>（可選加第 4 步「顯示通知」提醒已擷取）
                   </li>
                   <li>到 iPhone「<strong>設定 → 輔助使用 → 觸控 → 背面輕點 → 點兩下</strong>」勾選「<strong>截圖記帳</strong>」。</li>
-                  <li>以後付款完成後<strong>手機背後輕點兩下</strong>，再打開桌面上的精靈球 App 點首頁黃色大按鈕「<strong>⚡ 一鍵讀取截圖文字自動入帳</strong>」，立即自動分析金額、錢包、商戶並入帳！</li>
+                  <li>以後付款完成後<strong>手機背後輕點兩下</strong>，再打開桌面上的精靈球 App 點底部「<strong>⚡截圖</strong>」按鈕，立即自動分析金額、錢包、商戶並彈出確認卡！</li>
                 </ol>
               </div>
 
               <div class="info-box">
                 <strong style="color:var(--ink);">備選：Apple Pay / 八達通拍卡提示（不經 Safari 亦可改用剪貼簿）</strong>
-                <div style="margin-top:6px;">在「捷徑 → 自動化 → <strong>交易</strong>」勾選八達通或信用卡，加入動作「<strong>文字</strong>」填入 <code>八達通 [商戶] [金額]</code> → 「<strong>拷貝至剪貼簿</strong>」→「<strong>顯示通知</strong>」，打開主畫面 App 按首頁黃色按鈕即可一鍵入帳，完全不碰 Safari！</div>
+                <div style="margin-top:6px;">在「捷徑 → 自動化 → <strong>交易</strong>」勾選八達通或信用卡，加入動作「<strong>文字</strong>」填入 <code>八達通 [商戶] [金額]</code> → 「<strong>拷貝至剪貼簿</strong>」→「<strong>顯示通知</strong>」，打開主畫面 App 按底部「⚡截圖」即可一鍵入帳，完全不碰 Safari！</div>
               </div>
             </section>
           ` : ''}
 
-          ${ui.hubSubTab === 'csv' ? `
+          ${activeHub === 'csv' ? `
             <section class="card">
               <div class="card-header">
                 <div>
@@ -2436,122 +2946,173 @@
               </section>
             ` : ''}
           ` : ''}
+        `;
+      }
 
-          ${ui.hubSubTab === 'recurring' ? `
-            <section class="card">
-              <div class="card-header">
-                <div>
-                  <h2 class="card-title">定期／固定收支（${formatMonthLabel(ui.month)}）</h2>
-                  <p class="card-subtitle">管理租金、PPS 水電煤、寬頻、月費訂閱與固定薪金</p>
-                </div>
-                <button class="btn btn-primary btn-sm" type="button" data-action="add-recurring">＋ 新增定期項目</button>
+      function renderRecurringSection() {
+        const dueRecurring = state.recurring.filter(r => r.lastPostedMonth !== ui.month);
+        return `
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">定期／固定收支（${formatMonthLabel(ui.month)}）</h2>
+                <p class="card-subtitle">管理租金、PPS 水電煤、寬頻、月費訂閱與固定薪金</p>
               </div>
-              ${dueRecurring.length > 1 ? `
-                <button class="btn btn-secondary btn-block" style="margin-bottom:12px;" type="button" data-action="post-all-recurring">
-                  一鍵將本月所有待入帳項目入帳（${dueRecurring.length} 項）
-                </button>
-              ` : ''}
-              ${state.recurring.length === 0 ? '<div class="empty-state">尚未設定定期收支</div>' : `
-                <div style="display:flex;flex-direction:column;gap:10px;">
-                  ${state.recurring.map(r => {
-                    const posted = r.lastPostedMonth === ui.month;
-                    const w = getWallet(r.walletId);
-                    const c = getCategory(r.categoryId);
-                    return `
-                      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-subtle);">
-                        <div style="min-width:0;">
-                          <div style="font-weight:700;font-size:14px;">${c.icon} ${escapeHtml(r.name)}</div>
-                          <div style="font-size:12px;color:var(--ink-muted);margin-top:2px;">
-                            每月 ${r.dayOfMonth} 日 · ${escapeHtml(w.name)} · <span class="num" style="font-weight:600;color:var(--ink);">${r.type === 'income' ? '+' : '-'}${fmtCurrency(r.amount, r.currency)}</span>
-                          </div>
-                        </div>
-                        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-                          ${posted
-                            ? '<span class="badge" style="background:var(--income-soft);color:var(--income);">本月已入帳</span>'
-                            : `<button class="btn btn-primary btn-sm" type="button" data-post-rec="${escapeHtml(r.id)}">本月入帳</button>`}
-                          <button class="btn btn-ghost btn-sm" type="button" data-del-rec="${escapeHtml(r.id)}" title="刪除">✕</button>
+              <button class="btn btn-primary btn-sm" type="button" data-action="add-recurring">＋ 新增定期項目</button>
+            </div>
+            ${dueRecurring.length > 1 ? `
+              <button class="btn btn-secondary btn-block" style="margin-bottom:12px;" type="button" data-action="post-all-recurring">
+                一鍵將本月所有待入帳項目入帳（${dueRecurring.length} 項）
+              </button>
+            ` : ''}
+            ${state.recurring.length === 0 ? '<div class="empty-state">尚未設定定期收支</div>' : `
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                ${state.recurring.map(r => {
+                  const posted = r.lastPostedMonth === ui.month;
+                  const w = getWallet(r.walletId);
+                  const c = getCategory(r.categoryId);
+                  return `
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-subtle);">
+                      <div style="min-width:0;">
+                        <div style="font-weight:700;font-size:14px;">${c.icon} ${escapeHtml(r.name)}</div>
+                        <div style="font-size:12px;color:var(--ink-muted);margin-top:2px;">
+                          每月 ${r.dayOfMonth} 日 · ${escapeHtml(w.name)} · <span class="num" style="font-weight:600;color:var(--ink);">${r.type === 'income' ? '+' : '-'}${fmtCurrency(r.amount, r.currency)}</span>
                         </div>
                       </div>
-                    `;
-                  }).join('')}
-                </div>
-              `}
-            </section>
-          ` : ''}
+                      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                        ${posted
+                          ? '<span class="badge" style="background:var(--income-soft);color:var(--income);">本月已入帳</span>'
+                          : `<button class="btn btn-primary btn-sm" type="button" data-post-rec="${escapeHtml(r.id)}">本月入帳</button>`}
+                        <button class="btn btn-ghost btn-sm" type="button" data-del-rec="${escapeHtml(r.id)}" title="刪除">✕</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </section>
         `;
       }
 
       function renderSettings() {
         const sizeKB = (new Blob([JSON.stringify(state)]).size / 1024).toFixed(1);
+        const dueRecurring = state.recurring.filter(r => r.lastPostedMonth !== ui.month);
+        const unlockedCount = computeBadges().filter(b => b.unlocked).length;
+        const sub = ui.settingsSubTab || 'general';
+
         return `
-          <section class="card">
-            <div class="card-header">
-              <div>
-                <h2 class="card-title">離線隱私狀態</h2>
-                <p class="card-subtitle">所有資料 100% 保留在此手機本機儲存，無雲端同步</p>
-              </div>
-              <span class="badge" style="background:var(--income-soft);color:var(--income);">● 零聯網模式</span>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;">
-              <div class="info-box"><div style="font-size:11px;">總紀錄</div><div class="num" style="font-size:18px;font-weight:700;color:var(--ink);">${state.transactions.length}</div></div>
-              <div class="info-box"><div style="font-size:11px;">錢包數</div><div class="num" style="font-size:18px;font-weight:700;color:var(--ink);">${state.wallets.length}</div></div>
-              <div class="info-box"><div style="font-size:11px;">本機佔用</div><div class="num" style="font-size:18px;font-weight:700;color:var(--ink);">${sizeKB} KB</div></div>
-            </div>
-          </section>
+          <div class="segmented" role="tablist" aria-label="設定分區">
+            <button type="button" class="${sub === 'general' ? 'active' : ''}" data-settings-sub="general">一般與夥伴</button>
+            <button type="button" class="${sub === 'wallets' ? 'active' : ''}" data-settings-sub="wallets">錢包對帳</button>
+            <button type="button" class="${sub === 'recurring' ? 'active' : ''}" data-settings-sub="recurring">定期${dueRecurring.length ? ` (${dueRecurring.length})` : ''}</button>
+            <button type="button" class="${sub === 'tools' ? 'active' : ''}" data-settings-sub="tools">匯入／捷徑</button>
+          </div>
 
-          <section class="card">
-            <div class="card-header">
-              <div>
-                <h2 class="card-title">離線參考匯率（對港幣 HKD）</h2>
-                <p class="card-subtitle">記錄人民幣（微信／支付寶／淘寶）或外幣時自動折算港幣</p>
-              </div>
-              <button class="btn btn-secondary btn-sm" type="button" data-action="open-rates">修改匯率</button>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;">
-              ${Object.entries(state.rates).filter(([k]) => k !== 'HKD').map(([cur, val]) => `
-                <span class="badge num" style="padding:6px 10px;font-size:12px;">1 ${cur} = HK$${val}</span>
-              `).join('')}
-            </div>
-          </section>
+          ${sub === 'wallets' ? renderWallets() : ''}
+          ${sub === 'recurring' ? renderRecurringSection() : ''}
+          ${sub === 'tools' ? renderHub() : ''}
 
-          <section class="card">
-            <div class="card-header">
-              <div>
-                <h2 class="card-title">自訂收支分類</h2>
-                <p class="card-subtitle">點選分類旁的 × 可移除自訂分類</p>
+          ${sub === 'general' ? `
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">夥伴小精靈與趣味設定</h2>
+                  <p class="card-subtitle">無需進化，在明細旁一直陪住你打氣！</p>
+                </div>
+                <button class="btn btn-primary btn-sm" type="button" data-action="open-badges">🏅 徽章 ${unlockedCount}/8</button>
               </div>
-              <button class="btn btn-secondary btn-sm" type="button" data-action="add-category">＋ 新增分類</button>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:7px;">
-              ${state.categories.map(c => `
-                <span class="badge" style="padding:6px 10px;font-size:12px;gap:6px;">
-                  ${c.icon} ${escapeHtml(c.name)} <span style="opacity:0.6;">(${c.type === 'income' ? '收' : '支'})</span>
-                  <button type="button" data-del-cat="${escapeHtml(c.id)}" style="background:none;border:none;color:var(--ink-muted);cursor:pointer;padding:0;font-size:12px;">✕</button>
-                </span>
-              `).join('')}
-            </div>
-          </section>
+              <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+                <div class="buddy-frame" style="width:70px;height:62px;flex-shrink:0;">
+                  <img src="./buddy.gif" alt="${escapeHtml(state.buddyName || '得意仔')}" />
+                </div>
+                <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
+                  <label style="font-size:12px;font-weight:800;color:var(--ink-secondary);">夥伴暱稱</label>
+                  <div style="display:flex;gap:6px;">
+                    <input id="buddy-name-input" class="input" type="text" maxlength="10" value="${escapeHtml(state.buddyName || '得意仔')}" placeholder="例：得意仔" />
+                    <button id="save-buddy-name-btn" class="btn btn-secondary btn-sm" type="button" style="flex-shrink:0;">改名</button>
+                  </div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:var(--surface-subtle);border:2px solid var(--border-soft);">
+                <div>
+                  <div style="font-weight:800;font-size:13px;">🔊 8-bit 復古掌機音效</div>
+                  <div style="font-size:11.5px;color:var(--ink-muted);">記帳、對帳吻合與解鎖徽章時播放（100% 本機合成）</div>
+                </div>
+                <button class="btn ${state.soundEnabled ? 'btn-primary' : 'btn-secondary'} btn-sm" type="button" data-action="toggle-sound">
+                  ${state.soundEnabled ? '已開啟' : '已靜音'}
+                </button>
+              </div>
+            </section>
 
-          <section class="card">
-            <div class="card-header">
-              <div>
-                <h2 class="card-title">本機備份與匯出</h2>
-                <p class="card-subtitle">建議定期匯出 JSON 備份檔存於 iPhone「檔案」App，換機時即可無痛還原</p>
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">離線隱私狀態</h2>
+                  <p class="card-subtitle">所有資料 100% 保留在此手機本機儲存，無雲端同步</p>
+                </div>
+                <span class="badge" style="background:var(--income-soft);color:var(--income);">● 零聯網模式</span>
               </div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:8px;">
-              <button class="btn btn-primary btn-block" type="button" data-action="export-json">下載完整 JSON 備份檔</button>
-              <label class="btn btn-secondary btn-block" style="cursor:pointer;">
-                從 JSON 備份檔還原
-                <input id="restore-json-input" type="file" accept=".json,application/json" style="display:none;" />
-              </label>
-              <button class="btn btn-secondary btn-block" type="button" data-action="export-csv">匯出全部交易 CSV（支援 Excel / Numbers）</button>
-              <div style="display:flex;gap:8px;margin-top:6px;">
-                <button class="btn btn-secondary btn-sm" style="flex:1;" type="button" data-action="reset-demo">重設示範資料</button>
-                <button class="btn btn-danger btn-sm" style="flex:1;" type="button" data-action="clear-all">清空全部紀錄</button>
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;">
+                <div class="info-box"><div style="font-size:11px;">總紀錄</div><div class="num" style="font-size:18px;font-weight:700;color:var(--ink);">${state.transactions.length}</div></div>
+                <div class="info-box"><div style="font-size:11px;">錢包數</div><div class="num" style="font-size:18px;font-weight:700;color:var(--ink);">${state.wallets.length}</div></div>
+                <div class="info-box"><div style="font-size:11px;">本機佔用</div><div class="num" style="font-size:18px;font-weight:700;color:var(--ink);">${sizeKB} KB</div></div>
               </div>
-            </div>
-          </section>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">離線參考匯率（對港幣 HKD）</h2>
+                  <p class="card-subtitle">記錄人民幣（微信／支付寶／淘寶）或外幣時自動折算港幣</p>
+                </div>
+                <button class="btn btn-secondary btn-sm" type="button" data-action="open-rates">修改匯率</button>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                ${Object.entries(state.rates).filter(([k]) => k !== 'HKD').map(([cur, val]) => `
+                  <span class="badge num" style="padding:6px 10px;font-size:12px;">1 ${cur} = HK$${val}</span>
+                `).join('')}
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">自訂收支分類</h2>
+                  <p class="card-subtitle">點選分類旁的 × 可移除自訂分類</p>
+                </div>
+                <button class="btn btn-secondary btn-sm" type="button" data-action="add-category">＋ 新增分類</button>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:7px;">
+                ${state.categories.map(c => `
+                  <span class="badge" style="padding:6px 10px;font-size:12px;gap:6px;">
+                    ${c.icon} ${escapeHtml(c.name)} <span style="opacity:0.6;">(${c.type === 'income' ? '收' : '支'})</span>
+                    <button type="button" data-del-cat="${escapeHtml(c.id)}" style="background:none;border:none;color:var(--ink-muted);cursor:pointer;padding:0;font-size:12px;">✕</button>
+                  </span>
+                `).join('')}
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">本機備份與匯出</h2>
+                  <p class="card-subtitle">建議定期匯出 JSON 備份檔存於 iPhone「檔案」App，換機時即可無痛還原</p>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <button class="btn btn-primary btn-block" type="button" data-action="export-json">下載完整 JSON 備份檔</button>
+                <label class="btn btn-secondary btn-block" style="cursor:pointer;">
+                  從 JSON 備份檔還原
+                  <input id="restore-json-input" type="file" accept=".json,application/json" style="display:none;" />
+                </label>
+                <button class="btn btn-secondary btn-block" type="button" data-action="export-csv">匯出全部交易 CSV（支援 Excel / Numbers）</button>
+                <div style="display:flex;gap:8px;margin-top:6px;">
+                  <button class="btn btn-secondary btn-sm" style="flex:1;" type="button" data-action="reset-demo">重設示範資料</button>
+                  <button class="btn btn-danger btn-sm" style="flex:1;" type="button" data-action="clear-all">清空全部紀錄</button>
+                </div>
+              </div>
+            </section>
+          ` : ''}
         `;
       }
 
@@ -2704,13 +3265,17 @@
             if (existing) {
               const idx = state.transactions.findIndex(t => t.id === existing.id);
               state.transactions[idx] = record;
+              playSfx('save');
               showToast('已更新紀錄');
             } else {
               state.transactions.unshift(record);
               ui.month = record.date.slice(0, 7);
+              playSfx(type === 'income' ? 'income' : 'save');
+              setBuddyReaction(type, { merchant: record.merchant, amtStr: fmtCurrency(amt, currency) });
               showToast('已寫入本機帳本');
             }
             saveState();
+            checkBadgesAndCelebrate();
             closeModal();
             render();
           });
@@ -2874,7 +3439,13 @@
           if (isNaN(actual)) return showToast('請輸入有效餘額');
           const diff = Number((actual - bookBal).toFixed(2));
           if (Math.abs(diff) < 0.005) {
+            state.reconcilePerfectCount = (state.reconcilePerfectCount || 0) + 1;
+            saveState();
+            playSfx('income');
+            setBuddyReaction('reconcile_perfect', { wallet: w.name });
+            checkBadgesAndCelebrate();
             closeModal();
+            render();
             showToast(`${w.name} 餘額完全吻合！`);
             return;
           }
@@ -2891,6 +3462,9 @@
             note: `對帳前 ${fmtCurrency(bookBal, w.currency)} → 實際 ${fmtCurrency(actual, w.currency)}`
           });
           saveState();
+          playSfx('save');
+          setBuddyReaction('reconcile_adjust', { wallet: w.name });
+          checkBadgesAndCelebrate();
           closeModal();
           render();
           showToast(`已補記差額，${w.name} 餘額已校準`);
@@ -3160,6 +3734,9 @@
             ui.month = record.date.slice(0, 7);
             ui.tab = 'overview';
             saveState();
+            playSfx(curType === 'income' ? 'income' : 'save');
+            setBuddyReaction('screenshot', { amtStr: fmtCurrency(amt, cur), merchant: mer });
+            checkBadgesAndCelebrate();
             closeModal();
             render();
             showToast(`⚡ 已記下 ${getWallet(curWalletId).name} ${fmtCurrency(amt, cur)}！`);
@@ -3440,11 +4017,37 @@
       }
 
       // === EVENT BINDING ===
-      document.querySelectorAll('.nav-btn').forEach(btn => {
+      document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => {
         btn.addEventListener('click', () => {
           ui.tab = btn.dataset.tab;
+          playSfx('tap');
           render();
           window.scrollTo({ top: 0, behavior: 'instant' });
+        });
+      });
+
+      document.querySelectorAll('[data-nav-action]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const act = btn.dataset.navAction;
+          playSfx('tap');
+          if (act === 'clipboard-autosave') {
+            readClipboardAndAutoSave();
+          } else if (act === 'open-add') {
+            const defaultType = (ui.tab === 'overview' && ['expense', 'income', 'transfer'].includes(ui.typeFilter))
+              ? ui.typeFilter
+              : 'expense';
+            const wId = (ui.walletFilter && ui.walletFilter !== 'all') ? ui.walletFilter : 'alipayhk';
+            const w = getWallet(wId);
+            openTxModal({
+              type: defaultType,
+              date: todayStr(),
+              amount: '',
+              currency: w.currency || 'HKD',
+              walletId: w.id || 'alipayhk',
+              toWalletId: w.id === 'octopus' ? 'bank' : 'octopus',
+              categoryId: defaultType === 'income' ? 'salary' : 'food'
+            });
+          }
         });
       });
 
@@ -3454,13 +4057,44 @@
         main.querySelectorAll('[data-action]').forEach(el => {
           el.addEventListener('click', () => {
             const act = el.dataset.action;
-            if (act === 'prev-month') { ui.month = shiftMonth(ui.month, -1); render(); }
-            else if (act === 'next-month') { ui.month = shiftMonth(ui.month, 1); render(); }
+            if (act === 'prev-month') { ui.month = shiftMonth(ui.month, -1); playSfx('tap'); render(); }
+            else if (act === 'next-month') { ui.month = shiftMonth(ui.month, 1); playSfx('tap'); render(); }
             else if (act === 'open-rates') openRatesModal();
+            else if (act === 'buddy-tap') {
+              ui.buddyNotice = '';
+              ui.buddyQuoteIdx = (ui.buddyQuoteIdx + 1) % BUDDY_PEP_TALKS.length;
+              playSfx('tap');
+              render();
+              const frame = document.getElementById('buddy-frame');
+              if (frame) {
+                frame.classList.remove('hop');
+                void frame.offsetWidth;
+                frame.classList.add('hop');
+              }
+            }
+            else if (act === 'open-badges') { playSfx('tap'); openBadgesModal(); }
+            else if (act === 'toggle-sound') {
+              state.soundEnabled = !state.soundEnabled;
+              saveState();
+              applySoundIcon();
+              if (state.soundEnabled) playSfx('tap');
+              render();
+              showToast(state.soundEnabled ? '🔊 已開啟 8-bit 復古音效' : '🔇 已靜音');
+            }
             else if (act === 'open-add-expense') openTxModal({ type: 'expense', date: todayStr(), amount: '', currency: 'HKD', walletId: 'alipayhk', categoryId: 'food' });
+            else if (act === 'open-add-current') {
+              const t = ['expense', 'income', 'transfer'].includes(ui.typeFilter) ? ui.typeFilter : 'expense';
+              const w = ui.walletFilter !== 'all' ? getWallet(ui.walletFilter) : getWallet('alipayhk');
+              openTxModal({ type: t, date: todayStr(), amount: '', currency: w.currency || 'HKD', walletId: w.id || 'alipayhk', toWalletId: 'octopus', categoryId: t === 'income' ? 'salary' : 'food' });
+            }
             else if (act === 'open-transfer') openTxModal({ type: 'transfer', date: todayStr(), amount: '', currency: 'HKD', walletId: 'bank', toWalletId: 'octopus', merchant: '八達通增值' });
-            else if (act === 'goto-smart') { ui.tab = 'hub'; ui.hubSubTab = 'smart'; render(); }
-            else if (act === 'goto-recurring') { ui.tab = 'hub'; ui.hubSubTab = 'recurring'; render(); }
+            else if (act === 'goto-wallets') { ui.tab = 'settings'; ui.settingsSubTab = 'wallets'; render(); }
+            else if (act === 'reconcile-selected') {
+              if (ui.walletFilter && ui.walletFilter !== 'all') openReconcileModal(ui.walletFilter);
+              else { ui.tab = 'settings'; ui.settingsSubTab = 'wallets'; render(); }
+            }
+            else if (act === 'goto-smart') { ui.tab = 'settings'; ui.settingsSubTab = 'tools'; ui.hubSubTab = 'smart'; render(); }
+            else if (act === 'goto-recurring') { ui.tab = 'settings'; ui.settingsSubTab = 'recurring'; render(); }
             else if (act === 'goto-analytics') { ui.tab = 'analytics'; render(); }
             else if (act === 'add-wallet') openWalletModal();
             else if (act === 'edit-budgets') openBudgetsModal();
@@ -3470,6 +4104,8 @@
               const due = state.recurring.filter(r => r.lastPostedMonth !== ui.month);
               due.forEach(postRecurringItem);
               saveState();
+              playSfx('save');
+              checkBadgesAndCelebrate();
               render();
               showToast(`已入帳 ${due.length} 項定期收支`);
             }
@@ -3556,7 +4192,9 @@
               if (confirm('確定要重設為香港電子錢包示範資料？現有資料將會被覆蓋。')) {
                 state = createSeedData();
                 saveState();
+                applySoundIcon();
                 ui.month = currentMonthStr();
+                ui.buddyNotice = '';
                 render();
                 showToast('已重設示範資料');
               }
@@ -3584,16 +4222,34 @@
             if (again) { again.focus(); again.setSelectionRange(pos, pos); }
           });
         }
-        const typeSelect = document.getElementById('type-filter-select');
-        if (typeSelect) {
-          typeSelect.addEventListener('change', (e) => { ui.typeFilter = e.target.value; render(); });
-        }
+        main.querySelectorAll('[data-type-seg]').forEach(b => {
+          b.addEventListener('click', () => { ui.typeFilter = b.dataset.typeSeg; playSfx('tap'); render(); });
+        });
         main.querySelectorAll('[data-wallet-filter]').forEach(b => {
-          b.addEventListener('click', () => { ui.walletFilter = b.dataset.walletFilter; render(); });
+          b.addEventListener('click', () => { ui.walletFilter = b.dataset.walletFilter; playSfx('tap'); render(); });
         });
         main.querySelectorAll('[data-edit-tx]').forEach(el => {
           el.addEventListener('click', () => openTxModal(null, el.dataset.editTx));
         });
+
+        // Settings sub-tabs & buddy rename
+        main.querySelectorAll('[data-settings-sub]').forEach(b => {
+          b.addEventListener('click', () => { ui.settingsSubTab = b.dataset.settingsSub; playSfx('tap'); render(); });
+        });
+        const saveBuddyBtn = document.getElementById('save-buddy-name-btn');
+        if (saveBuddyBtn) {
+          saveBuddyBtn.addEventListener('click', () => {
+            const inp = document.getElementById('buddy-name-input');
+            const val = String((inp && inp.value) || '').trim();
+            if (!val) return showToast('請輸入夥伴暱稱');
+            state.buddyName = val.slice(0, 10);
+            ui.buddyNotice = `你好呀！我係你嘅記帳夥伴「${state.buddyName}」～以後多多指教！✨`;
+            saveState();
+            playSfx('income');
+            render();
+            showToast(`夥伴已改名為「${state.buddyName}」！`);
+          });
+        }
 
         // Wallets tab actions
         main.querySelectorAll('[data-edit-wallet]').forEach(b => {
@@ -3617,7 +4273,7 @@
 
         // Hub sub-tabs
         main.querySelectorAll('[data-hub-sub]').forEach(b => {
-          b.addEventListener('click', () => { ui.hubSubTab = b.dataset.hubSub; render(); });
+          b.addEventListener('click', () => { ui.hubSubTab = b.dataset.hubSub; playSfx('tap'); render(); });
         });
 
         // Smart Paste Samples & Parser
@@ -3797,9 +4453,14 @@
                 if (!parsed || !Array.isArray(parsed.transactions) || !Array.isArray(parsed.wallets)) {
                   throw new Error('格式無效');
                 }
+                if (!parsed.buddyName) parsed.buddyName = '得意仔';
+                if (typeof parsed.soundEnabled !== 'boolean') parsed.soundEnabled = true;
+                if (typeof parsed.reconcilePerfectCount !== 'number') parsed.reconcilePerfectCount = 0;
+                if (!Array.isArray(parsed.unlockedBadges)) parsed.unlockedBadges = [];
                 state = parsed;
                 saveState();
                 applyTheme();
+                applySoundIcon();
                 render();
                 showToast(`已還原 ${state.transactions.length} 筆紀錄`);
               } catch (err) {
@@ -3838,7 +4499,8 @@
               autoSaveFromScreenshot(raw);
               return;
             }
-            ui.tab = 'hub';
+            ui.tab = 'settings';
+            ui.settingsSubTab = 'tools';
             ui.hubSubTab = 'smart';
             const singleReceipt = parseScreenshotReceipt(raw);
             ui.parsedQueue = singleReceipt ? [singleReceipt] : parseBatchPaymentText(raw);
@@ -3879,9 +4541,10 @@
         });
       }
 
-      window.__app = { closeModal, parseBatchPaymentText, parseScreenshotReceipt, parseImportedCSV, autoSaveFromScreenshot };
+      window.__app = { closeModal, parseBatchPaymentText, parseScreenshotReceipt, parseImportedCSV, autoSaveFromScreenshot, computeBadges, getBuddyMessage };
 
       applyTheme();
+      applySoundIcon();
       render();
       handleIncomingURL();
     })();
