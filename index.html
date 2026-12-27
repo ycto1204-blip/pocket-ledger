@@ -1425,6 +1425,131 @@
         return results;
       }
 
+      // Dedicated single-receipt multi-line OCR parser (for iPhone Back-Tap screenshot shortcuts)
+      function parseScreenshotReceipt(rawText) {
+        const raw = String(rawText || '').trim();
+        if (!raw) return null;
+        const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        const full = lines.join(' ');
+
+        // 1. Detect wallet across entire screenshot
+        let walletId = 'alipayhk';
+        let defaultCur = 'HKD';
+        if (/八達通|octopus/i.test(full)) { walletId = 'octopus'; defaultCur = 'HKD'; }
+        else if (/payme/i.test(full)) { walletId = 'payme'; defaultCur = 'HKD'; }
+        else if (/alipay\s*hk|支付寶香港|支付寶hk/i.test(full)) { walletId = 'alipayhk'; defaultCur = 'HKD'; }
+        else if (/淘寶|淘宝|天貓|天猫|taobao/i.test(full)) { walletId = 'taobao'; defaultCur = 'CNY'; }
+        else if (/微信|wechat|零钱|零錢|财付通|財付通/i.test(full)) { walletId = 'wechat'; defaultCur = 'CNY'; }
+        else if (/支付寶|支付宝|alipay|余额宝|餘額寶|花呗|花唄/i.test(full)) { walletId = 'alipaycn'; defaultCur = 'CNY'; }
+        else if (/pps|繳費靈|缴付|繳付|中華電力|煤氣|水費/i.test(full)) { walletId = 'pps'; defaultCur = 'HKD'; }
+        else if (/信用卡|visa|mastercard|ae|簽賬|簽帳/i.test(full)) { walletId = 'card'; defaultCur = 'HKD'; }
+        else if (/fps|轉數快|銀行|hsbc|恒生|中銀|渣打|bochk/i.test(full)) { walletId = 'bank'; defaultCur = 'HKD'; }
+        else if (/現金|cash/i.test(full)) { walletId = 'cash'; defaultCur = 'HKD'; }
+
+        // 2. Detect transaction type
+        let type = 'expense';
+        let toWalletId = null;
+        if (/自動增值|增值成功|已增值|top[\s-]?up|充值成功/i.test(full) && walletId !== 'bank') {
+          type = 'transfer';
+          toWalletId = walletId;
+          walletId = 'bank';
+        } else if (/(?:收款成功|已收款|收到.*轉帳|你已收到|轉入成功|退款成功|refund|paid you|sent you)/i.test(full)
+          || lines.some(l => /^\s*\+\s*(?:HK\$|HKD|RMB|CNY|¥|￥|\$)\s*[0-9]/i.test(l))) {
+          type = 'income';
+        }
+
+        // 3. Extract primary amount while ignoring balance / limit / points / reference lines
+        const isBalanceOrNoiseLine = (l) => /(?:餘額|余额|可用|結餘|结余|信用額|限額|積分|积分|印花|優惠券|优惠券|獎賞|参考编号|參考編號|交易單號|交易单号|訂單編號|订单编号)/i.test(l)
+          && !/(?:付款金額|支付金額|繳費金額|缴费金额|實付|实付|交易金額)/i.test(l);
+
+        const amtPatterns = [
+          { re: /(?:HK\$|HKD|港幣|港元)\s*[-+]?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i, cur: 'HKD' },
+          { re: /[-+]\s*(?:HK\$|HKD)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i, cur: 'HKD' },
+          { re: /(?:RMB|CNY|人民幣|人民币|￥|¥)\s*[-+]?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i, cur: 'CNY' },
+          { re: /[-+]\s*(?:￥|¥)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i, cur: 'CNY' },
+          { re: /(?:US\$|USD)\s*[-+]?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i, cur: 'USD' },
+          { re: /[-+]?\s*\$\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i, cur: defaultCur },
+          { re: /([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:元|蚊)/i, cur: defaultCur }
+        ];
+
+        const extractAmtFromLine = (l) => {
+          for (const p of amtPatterns) {
+            const m = l.match(p.re);
+            if (m) return { amount: parseFloat(m[1].replace(/,/g, '')), currency: p.cur };
+          }
+          // Standalone signed or decimal amount line e.g. "-129.90" or "54.00"
+          const solo = l.match(/^[-+]?\s*([0-9][0-9,]*\.[0-9]{2})$/);
+          if (solo) return { amount: parseFloat(solo[1].replace(/,/g, '')), currency: defaultCur };
+          return null;
+        };
+
+        let foundAmt = null;
+        const cleanLines = lines.filter(l => !isBalanceOrNoiseLine(l));
+
+        // Priority A: explicitly labeled amount line or signed hero amount line
+        for (const l of cleanLines) {
+          if (/(?:付款金額|支付金額|繳費金額|缴费金额|實付|实付|交易金額|總計|合計)/i.test(l) || /^[-+]\s*(?:HK\$|¥|￥|\$|[0-9])/i.test(l)) {
+            const res = extractAmtFromLine(l);
+            if (res && res.amount > 0) { foundAmt = res; break; }
+          }
+        }
+        // Priority B: any clean line with currency or decimal amount
+        if (!foundAmt) {
+          for (const l of cleanLines) {
+            if (/^(?:20\d{2}[-/年]|\d{1,2}:\d{2})/.test(l)) continue;
+            const res = extractAmtFromLine(l);
+            if (res && res.amount > 0) { foundAmt = res; break; }
+          }
+        }
+        if (!foundAmt) return parseSinglePaymentText(full);
+
+        // 4. Date detection
+        let date = todayStr();
+        const isoDate = full.match(/(20\d{2})[-/年](\d{1,2})[-/月](\d{1,2})/);
+        if (isoDate) date = `${isoDate[1]}-${pad2(isoDate[2])}-${pad2(isoDate[3])}`;
+
+        // 5. Merchant extraction
+        let merchant = '';
+        const labeledPatterns = [
+          /(?:商戶名稱|商户名称|商戶|商户|收款方|收款人|交易對方|交易对方)[:：\s]+([^\n，,。；;]{2,26})/,
+          /(?:向)\s*([^支付扣款繳付\s，,。\n]{2,22})\s*(?:支付|付款)/,
+          /(?:收到|從)\s*([^\s，,。；;\n]{2,18})\s*(?:的?轉帳|透過|付款)/,
+          /(?:繳付|缴付)\s*([^賬账單单\s，,。\n]{2,22})/
+        ];
+        for (const re of labeledPatterns) {
+          const m = raw.match(re);
+          if (m && m[1]) { merchant = m[1].trim(); break; }
+        }
+
+        if (!merchant) {
+          const uiNoiseRe = /^(?:\d{1,2}:\d{2}|5G|4G|LTE|Wi-?Fi|\d{1,3}%|付款成功|支付成功|交易成功|繳費完成|缴费完成|收款成功|已完成|完成|確定|确定|返回|關閉|关闭|分享|詳情|详情|AlipayHK|PayMe|八達通|Octopus|微信支付|微信|支付寶|支付宝|淘寶|淘宝|PPS\s*繳費靈|PPS|憑證|凭证|付款方式.*|支付方式.*|交易時間.*|交易时间.*|餘額.*|余额.*|可用餘額.*|參考編號.*|参考编号.*|交易單號.*|交易单号.*|[\d\s\-/:年月日HK$¥￥RMB+.,]+)$/i;
+          for (const l of cleanLines) {
+            if (l.length < 2 || l.length > 32) continue;
+            if (uiNoiseRe.test(l)) continue;
+            if (extractAmtFromLine(l)) continue;
+            merchant = l.replace(/^(?:給|给|向)\s*/, '').trim();
+            break;
+          }
+        }
+        if (!merchant) {
+          merchant = type === 'transfer' ? `${getWallet(toWalletId).name} 增值` : `${getWallet(walletId).name} 截圖交易`;
+        }
+
+        const categoryId = guessCategory(full + ' ' + merchant, type);
+        return {
+          id: uid('ocr'),
+          date,
+          type,
+          amount: foundAmt.amount,
+          currency: foundAmt.currency,
+          walletId,
+          toWalletId,
+          categoryId,
+          merchant,
+          note: `截圖自動辨識`
+        };
+      }
+
       // === CSV PARSER (WeChat Pay / Alipay / Generic CSV) ===
       function parseCSVRows(text) {
         const rows = [];
@@ -2180,55 +2305,52 @@
             <section class="card">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title">⚡ 付款自動跳出記帳提示（iPhone 捷徑設定）</h2>
-                  <p class="card-subtitle">全程本機離線執行、零帳號連動，按付款方式配對最順手的自動提示</p>
+                  <h2 class="card-title">⚡ iPhone 機背輕點兩下「截圖自動分析入帳」</h2>
+                  <p class="card-subtitle">付款後機背按兩下 → 自動 Cap 圖 → iOS 離線辨識 → 自動分析並直接寫入本 App</p>
                 </div>
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
-                <button class="btn btn-primary btn-sm" type="button" data-action="sim-applepay">⚡ 模擬 Apple Pay / 八達通自動彈出</button>
-                <button class="btn btn-secondary btn-sm" type="button" data-action="sim-appclose">📱 模擬離開 PayMe 自動提示</button>
-                <button class="btn btn-secondary btn-sm" type="button" data-action="sim-ocr">📷 模擬 SMS / 截圖自動解析</button>
+                <button class="btn btn-primary btn-sm" type="button" data-action="sim-backtap">📱 模擬機背按兩下（截圖自動入帳）</button>
+                <button class="btn btn-secondary btn-sm" type="button" data-action="sim-applepay">⚡ 模擬 Apple Pay 拍卡彈出</button>
+                <button class="btn btn-secondary btn-sm" type="button" data-action="sim-appclose">🔔 模擬離開 PayMe 提示</button>
+              </div>
+
+              <div class="info-box" style="margin-bottom:12px;border-color:var(--poke-red);background:var(--surface);">
+                <strong style="color:var(--poke-red);">🌟 最推薦：手機背後點兩下 → 自動截圖 → 自動分析直接入帳（全電子錢包適用）</strong>
+                <ol class="step-list">
+                  <li>打開 iPhone「<strong>捷徑</strong>」App → 點右上角「<strong>＋</strong>」新增捷徑（可命名為「截圖記帳」）。</li>
+                  <li>依序加入 4 個 iPhone 內建離線動作：
+                    <br/>① <strong>拍攝截圖</strong>
+                    <br/>② <strong>從影像擷取文字</strong>（輸入自動接「截圖」）
+                    <br/>③ <strong>URL 編碼</strong>（編碼上一步的「影像中的文字」）
+                    <br/>④ <strong>打開 URL</strong>（貼上以下網址，最後接著放「經 URL 編碼的文字」變數）：
+                  </li>
+                </ol>
+                <div class="code-snippet" style="margin-top:8px;">${escapeHtml(currentOriginUrl)}?autosave=1&amp;rawtext=[經URL編碼的文字]</div>
+                <div style="margin-top:8px;">3. 打開 iPhone「<strong>設定 → 輔助使用 → 觸控 → 背面輕點 → 點兩下</strong>」→ 往下滑選取剛建立的「<strong>截圖記帳</strong>」。</div>
+                <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span>以後用 PayMe / AlipayHK / 微信 / 支付寶 / 淘寶 / PPS / 八達通付完錢，機背輕點兩下就自動入帳（還能一鍵修改或撤銷）！</span>
+                  <button class="btn btn-primary btn-sm" type="button" data-copy-url="${escapeHtml(currentOriginUrl)}?autosave=1&amp;rawtext=">複製自動入帳網址</button>
+                </div>
               </div>
 
               <div class="info-box" style="margin-bottom:12px;">
-                <strong style="color:var(--ink);">方式 1（真正全自動）：Apple Pay / Apple Wallet 八達通拍卡即跳出</strong>
+                <strong style="color:var(--ink);">方式 2（全自動免按）：Apple Pay / Apple Wallet 八達通拍卡即跳出</strong>
                 <ol class="step-list">
-                  <li>打開 iPhone「捷徑」→ 底部「自動化」→ 點「＋」→ 選擇「<strong>交易</strong>」。</li>
-                  <li>勾選 Apple Wallet 八達通或常用信用卡，選擇「<strong>立即執行</strong>」。</li>
-                  <li>加入動作「<strong>URL</strong>」貼上範本（把括號換成捷徑的交易金額、商戶變數），再加「<strong>打開 URL</strong>」：</li>
+                  <li>打開「捷徑 → 自動化 → ＋ → <strong>交易</strong>」，勾選 Apple Wallet 八達通或信用卡，選「<strong>立即執行</strong>」。</li>
+                  <li>加入「<strong>URL</strong>」與「<strong>打開 URL</strong>」：</li>
                 </ol>
                 <div class="code-snippet" style="margin-top:8px;">${escapeHtml(currentOriginUrl)}?quickadd=1&amp;wallet=octopus&amp;currency=HKD&amp;amount=[金額]&amp;merchant=[商戶]</div>
                 <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <span>每次拍卡付款完成即自動跳出確認彈窗，點一下即可入帳！</span>
+                  <span>拍卡付款完成即跳出預填金額的確認窗。</span>
                   <button class="btn btn-secondary btn-sm" type="button" data-copy-url="${escapeHtml(currentOriginUrl)}?quickadd=1&amp;wallet=octopus&amp;currency=HKD&amp;amount=&amp;merchant=">複製網址範本</button>
                 </div>
               </div>
 
-              <div class="info-box" style="margin-bottom:12px;">
-                <strong style="color:var(--ink);">方式 2（覆蓋 PayMe / AlipayHK / 微信 / 支付寶 / 淘寶 / PPS）：關閉 App 自動彈出提示</strong>
-                <ol class="step-list">
-                  <li>打開「捷徑」→「自動化」→「＋」→ 選擇「<strong>App</strong>」。</li>
-                  <li>勾選 <code>PayMe</code>（或 <code>AlipayHK</code>、<code>微信</code>、<code>支付寶</code>、<code>淘寶</code>、<code>PPS</code>），選擇「<strong>已關閉</strong>」與「<strong>立即執行</strong>」。</li>
-                  <li>加入動作「<strong>打開 URL</strong>」（換成對應錢包代碼：<code>payme</code> / <code>alipayhk</code> / <code>wechat</code> / <code>alipaycn</code> / <code>taobao</code> / <code>pps</code>）：</li>
-                </ol>
-                <div class="code-snippet" style="margin-top:8px;">${escapeHtml(currentOriginUrl)}?prompt=1&amp;wallet=payme</div>
-                <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <span>每次付完款滑回主畫面就自動跳出 3 秒速記彈窗；若沒付款點「略過」即可！</span>
-                  <button class="btn btn-secondary btn-sm" type="button" data-copy-url="${escapeHtml(currentOriginUrl)}?prompt=1&amp;wallet=payme">複製 PayMe 範本</button>
-                </div>
-              </div>
-
               <div class="info-box">
-                <strong style="color:var(--ink);">方式 3（SMS 繳費通知／截圖免打字）：離線自動拆解文字</strong>
-                <ol class="step-list">
-                  <li><strong>銀行／PPS SMS 自動觸發</strong>：「捷徑 → 自動化 → 訊息」設定訊息包含 <code>HK$</code> 或 <code>PPS</code> 時觸發，將「捷徑輸入」進行 <strong>URL 編碼</strong> 後打開下方網址。</li>
-                  <li><strong>付款畫面截圖一鍵辨識</strong>：建立捷徑（可綁定背面輕點兩下）：① 拍攝截圖 → ② 從影像擷取文字（離線 OCR）→ ③ URL 編碼 → ④ 打開下方網址：</li>
-                </ol>
-                <div class="code-snippet" style="margin-top:8px;">${escapeHtml(currentOriginUrl)}?rawtext=[URL編碼後的文字]</div>
-                <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <span>自動拆解金額、幣種（HKD/¥）、錢包與商戶，全程不上網！</span>
-                  <button class="btn btn-secondary btn-sm" type="button" data-copy-url="${escapeHtml(currentOriginUrl)}?rawtext=">複製 OCR 範本</button>
-                </div>
+                <strong style="color:var(--ink);">方式 3（關閉 App 提醒）：離開 PayMe / AlipayHK / 微信時自動提示</strong>
+                <div style="margin-top:6px;">「捷徑 → 自動化 → <strong>App</strong> → 勾選付款 App 的『已關閉』→ 打開 URL」：</div>
+                <div class="code-snippet" style="margin-top:8px;">${escapeHtml(currentOriginUrl)}?prompt=1&amp;wallet=payme</div>
               </div>
             </section>
           ` : ''}
@@ -2848,6 +2970,86 @@
         renderPrompt();
       }
 
+      function autoSaveFromScreenshot(rawText) {
+        const parsed = parseScreenshotReceipt(rawText);
+        if (!parsed || !parsed.amount || parsed.amount <= 0) {
+          ui.tab = 'hub';
+          ui.hubSubTab = 'smart';
+          ui.parsedQueue = [];
+          render();
+          const ta = document.getElementById('smart-paste-input');
+          if (ta) ta.value = rawText || '';
+          showToast('未在截圖中偵測到金額，請檢查或手動記帳');
+          return null;
+        }
+
+        const record = {
+          id: uid('tx'),
+          date: parsed.date || todayStr(),
+          type: parsed.type || 'expense',
+          amount: Number(parsed.amount),
+          currency: parsed.currency || 'HKD',
+          walletId: parsed.walletId || 'alipayhk',
+          toWalletId: parsed.toWalletId || null,
+          toAmount: parsed.type === 'transfer' && parsed.toWalletId ? convertBetween(parsed.amount, parsed.currency, getWallet(parsed.toWalletId).currency) : null,
+          toCurrency: parsed.type === 'transfer' && parsed.toWalletId ? getWallet(parsed.toWalletId).currency : null,
+          categoryId: parsed.categoryId || 'other_exp',
+          merchant: parsed.merchant || '截圖自動記帳',
+          tags: ['截圖自動入帳'],
+          note: parsed.note || '機背輕點截圖自動辨識'
+        };
+
+        state.transactions.unshift(record);
+        ui.month = record.date.slice(0, 7);
+        ui.tab = 'overview';
+        saveState();
+        render();
+
+        const w = getWallet(record.walletId);
+        const c = getCategory(record.categoryId);
+        const typeLabel = record.type === 'income' ? '收入' : (record.type === 'transfer' ? '增值轉帳' : '支出');
+        const sign = record.type === 'income' ? '+' : (record.type === 'transfer' ? '' : '-');
+        const amtColor = record.type === 'income' ? 'var(--income)' : (record.type === 'transfer' ? 'var(--transfer)' : 'var(--expense)');
+
+        openModal(`
+          <div style="background:linear-gradient(135deg,#16A34A,#15803D);color:#fff;margin:-18px -18px 0;padding:14px 18px;border-bottom:3px solid var(--outline);display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <div>
+              <div style="font-size:11px;font-weight:800;color:#FEF08A;">⚡ 截圖自動分析完成（100% 本機離線）</div>
+              <h2 style="margin:2px 0 0;font-size:17px;font-weight:900;color:#fff;">已自動寫入你的帳本！</h2>
+            </div>
+            <span class="wallet-badge" style="background:${escapeHtml(w.color)}">${escapeHtml(w.short)}</span>
+          </div>
+          <div class="info-box" style="display:flex;flex-direction:column;gap:8px;background:var(--surface);">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;">
+              <strong style="font-size:16px;color:var(--ink);">${record.type === 'transfer' ? '⇄' : c.icon} ${escapeHtml(record.merchant)}</strong>
+              <strong class="num" style="font-size:20px;color:${amtColor};">${sign}${fmtCurrency(record.amount, record.currency)}</strong>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:12px;">
+              <span class="badge">${escapeHtml(typeLabel)}</span>
+              <span class="badge"><span class="wallet-dot" style="background:${escapeHtml(w.color)}"></span>${escapeHtml(w.name)}${record.toWalletId ? ` → ${escapeHtml(getWallet(record.toWalletId).name)}` : ''}</span>
+              ${record.type !== 'transfer' ? `<span class="badge">${c.icon} ${escapeHtml(c.name)}</span>` : ''}
+              <span class="badge num">${escapeHtml(record.date)}</span>
+              ${record.currency !== 'HKD' ? `<span class="badge num">≈ ${fmtHKD(toHKD(record.amount, record.currency))}</span>` : ''}
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button id="auto-undo-btn" class="btn btn-danger btn-sm" type="button">↩️ 撤銷這筆</button>
+            <button id="auto-edit-btn" class="btn btn-secondary btn-sm" type="button">✏️ 修改</button>
+            <button class="btn btn-primary" style="flex:1;" type="button" onclick="window.__app.closeModal()">✓ 好，完成</button>
+          </div>
+        `);
+
+        document.getElementById('auto-edit-btn').addEventListener('click', () => openTxModal(null, record.id));
+        document.getElementById('auto-undo-btn').addEventListener('click', () => {
+          state.transactions = state.transactions.filter(t => t.id !== record.id);
+          saveState();
+          closeModal();
+          render();
+          showToast('已撤銷剛剛的自動入帳');
+        });
+        return record;
+      }
+
       function openRatesModal() {
         openModal(`
           <div class="modal-head">
@@ -3101,6 +3303,19 @@
               saveState();
               render();
               showToast(`已入帳 ${due.length} 項定期收支`);
+            }
+            else if (act === 'sim-backtap') {
+              const demoScreenshotOCR = [
+                '14:25',
+                '付款成功',
+                'AlipayHK',
+                '-HK$54.00',
+                '大家樂 (灣仔店)',
+                `交易時間 ${todayStr()} 14:25`,
+                '餘額 HK$1,196.00',
+                '完成'
+              ].join('\n');
+              autoSaveFromScreenshot(demoScreenshotOCR);
             }
             else if (act === 'sim-applepay') {
               openPaymentPromptModal({
@@ -3444,9 +3659,17 @@
 
           if (params.get('rawtext')) {
             const raw = params.get('rawtext');
+            if (window.history && window.history.replaceState) {
+              try { window.history.replaceState({}, '', window.location.pathname); } catch (e) {}
+            }
+            if (params.get('autosave') === '1' || params.get('autosave') === 'true') {
+              autoSaveFromScreenshot(raw);
+              return;
+            }
             ui.tab = 'hub';
             ui.hubSubTab = 'smart';
-            ui.parsedQueue = parseBatchPaymentText(raw);
+            const singleReceipt = parseScreenshotReceipt(raw);
+            ui.parsedQueue = singleReceipt ? [singleReceipt] : parseBatchPaymentText(raw);
             render();
             const ta = document.getElementById('smart-paste-input');
             if (ta) ta.value = raw;
@@ -3484,7 +3707,7 @@
         });
       }
 
-      window.__app = { closeModal, parseBatchPaymentText, parseImportedCSV };
+      window.__app = { closeModal, parseBatchPaymentText, parseScreenshotReceipt, parseImportedCSV, autoSaveFromScreenshot };
 
       applyTheme();
       render();

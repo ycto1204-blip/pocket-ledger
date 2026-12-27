@@ -22,29 +22,36 @@
 ### 備選方法：完全不上傳任何網站（純 iPhone 本機 `localhost`）
 - 若希望連空白程式碼也不放到任何網站，可在 iPhone 透過支援本機 `localhost` 伺服器的 App 載入此資料夾並用 Safari 開啟 `http://localhost:...` 加入主畫面；或配合 Mac 的 Xcode 打包成原生 iOS App 經傳輸線安裝。
 
-## iPhone「捷徑 (Shortcuts)」每次付費自動跳出記帳提示
+## iPhone「捷徑 (Shortcuts)」每次付費自動跳出／截圖自動入帳
 
-### 方式 1（真正全自動）：Apple Pay / Apple Wallet 八達通拍卡即跳出
-1. 開啟 iPhone「捷徑」App → 底部「自動化」→ 點「＋」→ 選擇「**交易**」。
-2. 選擇你的 Apple Wallet 八達通或信用卡，並設為「**立即執行**」。
-3. 新增動作「**URL**」，填入（請把網址換成你安裝時的網址）：
-   ```
-   <你的App網址>?quickadd=1&wallet=octopus&currency=HKD&amount=[交易金額]&merchant=[商戶]
-   ```
-4. 新增動作「**打開 URL**」。每次拍卡付款即會自動跳出已填好金額與商戶的速記確認視窗，點一下即可入帳。
+### 🌟 最推薦：手機背後輕點兩下 → 自動截圖 → 自動分析直接入帳（全電子錢包適用）
+支援 **PayMe、AlipayHK、微信支付、支付寶、淘寶、PPS、八達通** 付款完成畫面，全程在 iPhone 本機離線辨識，自動略過「剩餘餘額」並精準抓出消費金額、商戶與錢包直接入帳：
 
-### 方式 2（覆蓋 PayMe / AlipayHK / 微信 / 支付寶 / 淘寶 / PPS）：離開 App 自動彈出提示
-1. 開啟「捷徑」→ 底部「自動化」→ 點「＋」→ 選擇「**App**」。
-2. 勾選 `PayMe`（或 `AlipayHK`、`微信`、`支付寶`、`淘寶`、`PPS`），選擇「**已關閉**」與「**立即執行**」。
-3. 新增動作「**打開 URL**」（將 `wallet=` 改為 `payme` / `alipayhk` / `wechat` / `alipaycn` / `taobao` / `pps`）：
-   ```
-   <你的App網址>?prompt=1&wallet=payme
-   ```
-4. 每次在該 App 付完錢滑回主畫面時，就會自動跳出 3 秒速記彈窗；若只是打開查看沒付款，點「略過」即可。
+1. 打開 iPhone「**捷徑**」App → 右上角點「**＋**」建立新捷徑，命名為「**截圖記帳**」。
+2. 依序加入以下 4 個系統原生動作：
+   - ① **拍攝截圖**（Take Screenshot）
+   - ② **從影像擷取文字**（Extract Text from Image，自動接上一步的「截圖」）
+   - ③ **URL 編碼**（URL Encode，編碼「影像中的文字」）
+   - ④ **打開 URL**（Open URL），輸入（最後接上「經 URL 編碼的文字」變數）：
+     ```
+     https://ycto1204-blip.github.io/pocket-ledger/?autosave=1&rawtext=[經URL編碼的文字]
+     ```
+3. 打開 iPhone「**設定 → 輔助使用 → 觸控 → 背面輕點 → 點兩下**」→ 往下滑勾選「**截圖記帳**」。
+4. 以後電子付款完成畫面只要輕點手機背面兩下，App 會自動分析金額、幣種（HKD/¥）、商戶與錢包並直接入帳，同時顯示結果卡供一鍵修改或撤銷。
 
-### 方式 3（SMS 繳費通知／截圖免打字）：離線文字自動解析
-- **銀行／PPS 繳費 SMS 自動觸發**：「捷徑 → 自動化 → **訊息**」，設定包含 `HK$` 或 `PPS` 時觸發，將「捷徑輸入」經 **URL 編碼** 後打開 `<你的App網址>?rawtext=[URL編碼後的文字]`。
-- **付款完成畫面截圖一鍵辨識**（建議綁定 iPhone「背面輕點兩下」）：① **拍攝截圖** → ② **從影像擷取文字**（iOS 原生離線 OCR）→ ③ **URL 編碼** → ④ **打開 URL** `<你的App網址>?rawtext=[URL編碼後的文字]`。
+### 方式 2（全自動免按）：Apple Pay / Apple Wallet 八達通拍卡即跳出
+1. 開啟「捷徑」→ 底部「自動化」→ 點「＋」→ 選擇「**交易**」。
+2. 勾選 Apple Wallet 八達通或信用卡，設為「**立即執行**」。
+3. 新增動作「**URL**」與「**打開 URL**」：
+   ```
+   https://ycto1204-blip.github.io/pocket-ledger/?quickadd=1&wallet=octopus&currency=HKD&amount=[交易金額]&merchant=[商戶]
+   ```
+
+### 方式 3（離開付款 App 自動提示）
+- 「捷徑 → 自動化 → **App** → 勾選 `PayMe` / `AlipayHK` / `微信` / `支付寶` / `淘寶` / `PPS` 的『**已關閉**』→ 打開 URL」：
+  ```
+  https://ycto1204-blip.github.io/pocket-ledger/?prompt=1&wallet=payme
+  ```
 
 ## 檔案清單
 
