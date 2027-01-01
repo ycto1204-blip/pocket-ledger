@@ -1657,7 +1657,7 @@
           if (/息|dividend|interest/i.test(text)) return 'invest';
           return 'other_inc';
         }
-        if (/大家樂|大快活|美心|麥當勞|mcdonald|譚仔|茶餐廳|喜茶|星巴克|starbucks|餐廳|咖啡|茶飲|外賣|foodpanda|keeta|deliveroo|7-eleven|7-11|ok便利|便利店|酸菜魚|壽司|拉麵|早餐|午餐|晚餐|飲茶|麵包/i.test(text)) return 'food';
+        if (/大家樂|大快活|美心|麥當勞|mcdonald|吉野家|yoshinoya|kfc|肯德基|薩莉亞|壽司郎|sushiro|元氣|翠華|冰室|茶記|譚仔|米線|茶餐廳|喜茶|星巴克|starbucks|cafe|coffee|餐廳|咖啡|茶飲|外賣|foodpanda|keeta|deliveroo|7-eleven|7-11|ok便利|便利店|酸菜魚|壽司|拉麵|早餐|午餐|晚餐|飲茶|麵包|意粉|燒味|丼/i.test(text)) return 'food';
         if (/港鐵|mtr|九巴|kmb|城巴|新巴|小巴|的士|taxi|uber|滴滴|電車|渡輪|高鐵|機票|泊車|入油|隧道|八達通.*車|交通/i.test(text)) return 'transport';
         if (/中華電力|中電|港燈|煤氣|水費|水務|差餉|稅務|寬頻|pccw|hkt|csl|3hk|smartone|電話費|管理費|保險|pps|繳費靈|賬單|帳單|電費/i.test(text)) return 'bills';
         if (/淘寶|淘宝|天貓|天猫|拼多多|hktvmall|amazon|京東|京东|屈臣氏|萬寧|uniqlo|ikea|惠康|百佳|超市|集運|網購|購物|手機殼/i.test(text)) return 'shopping';
@@ -1676,12 +1676,12 @@
         let defaultCur = 'HKD';
         if (/八達通|octopus/i.test(text)) { walletId = 'octopus'; defaultCur = 'HKD'; }
         else if (/payme/i.test(text)) { walletId = 'payme'; defaultCur = 'HKD'; }
-        else if (/alipay\s*hk|支付寶香港|支付寶hk/i.test(text)) { walletId = 'alipayhk'; defaultCur = 'HKD'; }
+        else if (/alipay\s*hk|支付寶香港|支付寶hk|a\.?\s*point/i.test(text)) { walletId = 'alipayhk'; defaultCur = 'HKD'; }
         else if (/淘寶|淘宝|天貓|天猫|taobao/i.test(text)) { walletId = 'taobao'; defaultCur = 'CNY'; }
         else if (/微信|wechat/i.test(text)) { walletId = 'wechat'; defaultCur = 'CNY'; }
         else if (/支付寶|支付宝|alipay/i.test(text)) { walletId = 'alipaycn'; defaultCur = 'CNY'; }
         else if (/pps|繳費靈|缴付|繳付|中華電力|煤氣|水費/i.test(text)) { walletId = 'pps'; defaultCur = 'HKD'; }
-        else if (/信用卡|visa|mastercard|ae|簽賬|簽帳/i.test(text)) { walletId = 'card'; defaultCur = 'HKD'; }
+        else if (/信用卡|visa|mastercard|american\s*express|ae卡|ae簽|簽賬|簽帳/i.test(text)) { walletId = 'card'; defaultCur = 'HKD'; }
         else if (/fps|轉數快|銀行|hsbc|恒生|中銀|渣打|bochk/i.test(text)) { walletId = 'bank'; defaultCur = 'HKD'; }
         else if (/現金|cash/i.test(text)) { walletId = 'cash'; defaultCur = 'HKD'; }
 
@@ -1833,12 +1833,12 @@
         const matchWalletStr = (src) => {
           if (/payme/i.test(src)) return { id: 'payme', cur: 'HKD' };
           if (/八達通|octopus/i.test(src)) return { id: 'octopus', cur: 'HKD' };
-          if (/alipay\s*hk|支付寶香港|支付寶hk/i.test(src)) return { id: 'alipayhk', cur: 'HKD' };
+          if (/alipay\s*hk|支付寶香港|支付寶hk|a\.?\s*point|港幣餘額/i.test(src)) return { id: 'alipayhk', cur: 'HKD' };
           if (/淘寶|淘宝|天貓|天猫|taobao/i.test(src)) return { id: 'taobao', cur: 'CNY' };
           if (/微信|wechat|零钱|零錢|财付通|財付通/i.test(src)) return { id: 'wechat', cur: 'CNY' };
           if (/支付寶|支付宝|alipay|余额宝|餘額寶|花呗|花唄/i.test(src)) return { id: 'alipaycn', cur: 'CNY' };
           if (/pps|繳費靈|缴付|繳付|中華電力|煤氣|水費/i.test(src)) return { id: 'pps', cur: 'HKD' };
-          if (/信用卡|visa|mastercard|ae|簽賬|簽帳/i.test(src)) return { id: 'card', cur: 'HKD' };
+          if (/信用卡|visa|mastercard|american\s*express|ae卡|ae簽|簽賬|簽帳/i.test(src)) return { id: 'card', cur: 'HKD' };
           if (/fps|轉數快|銀行|hsbc|hang\s*seng|恒生|中銀|渣打|bochk|sc\s*mobile/i.test(src)) return { id: 'bank', cur: 'HKD' };
           if (/現金|cash/i.test(src)) return { id: 'cash', cur: 'HKD' };
           return null;
@@ -1850,13 +1850,13 @@
         if (fromApp) {
           walletId = fromApp.id; defaultCur = fromApp.cur; walletSource = `App 標籤：${explicitApp}`;
         } else if (fromText) {
-          walletId = fromText.id; defaultCur = fromText.cur; walletSource = '截圖文字辨識';
+          walletId = fromText.id; defaultCur = fromText.cur; walletSource = '截圖特徵辨識';
         } else if (colorHint && colorHint.walletId) {
           walletId = colorHint.walletId;
           defaultCur = colorHint.currency || getWallet(walletId).currency || 'HKD';
           walletSource = `顏色指紋：${colorHint.label || getWallet(walletId).name}`;
           // If Alipay blue header has explicit CNY currency symbol, treat as Mainland Alipay
-          if (walletId === 'alipayhk' && /(?:¥|￥|RMB|CNY|人民幣|人民币)/i.test(full) && !/HK\$|HKD|港幣/i.test(full)) {
+          if (walletId === 'alipayhk' && /(?:¥|￥|RMB|CNY|人民幣|人民币)/i.test(full) && !/HK\$|HK[DO0PB]|Hkp|港幣/i.test(full)) {
             walletId = 'alipaycn'; defaultCur = 'CNY';
           }
         } else if (/(?:你已向|您已向).{1,40}(?:付款|支付)\s*(?:港幣|HK\$|HKD)/i.test(full)
@@ -1865,7 +1865,7 @@
           || /You(?:'ve)?\s+(?:paid|sent|received)\s+.{1,40}HKD/i.test(full)) {
           // Signature PayMe HK UI phrasing (PayMe success screen has red bg and no "PayMe" word)
           walletId = 'payme'; defaultCur = 'HKD'; walletSource = 'PayMe 句式辨識';
-        } else if (/付款成功[\s\S]{0,40}HK\$/i.test(full)) {
+        } else if (/(?:付款成功|支付成功)[\s\S]{0,40}(?:HK\$|HK[DO0PB]|Hkp)/i.test(full)) {
           walletId = 'alipayhk'; defaultCur = 'HKD'; walletSource = 'AlipayHK 句式辨識';
         } else if (/支付成功[\s\S]{0,40}[¥￥]/i.test(full)) {
           walletId = 'wechat'; defaultCur = 'CNY'; walletSource = '微信句式辨識';
@@ -1885,13 +1885,13 @@
           type = 'income';
         }
 
-        // 3. Extract primary amount while ignoring balance / limit / points / reference / battery lines
-        const isBalanceOrNoiseLine = (l) => /(?:餘額|余额|可用|結餘|结余|信用額|限額|積分|积分|印花|優惠券|优惠券|獎賞|参考编号|參考編號|交易單號|交易单号|訂單編號|订单编号)/i.test(l)
+        // 3. Extract primary amount while ignoring balance / discount / A. Point / points / reference / battery lines
+        const isBalanceOrNoiseLine = (l) => /(?:餘額|余额|可用|結餘|结余|信用額|限額|積分|积分|印花|優惠券|优惠券|優惠|优惠|獎賞|a\.?\s*point|抵扣|立減|減免|折扣|本次賺取|賺取|紅包|红包|代金券|回贈|参考编号|參考編號|交易單號|交易单号|訂單編號|订单编号)/i.test(l)
           && !/(?:付款金額|支付金額|繳費金額|缴费金额|實付|实付|交易金額|你已向|您已向)/i.test(l);
 
         const amtPatterns = [
-          { re: /(?:HK\$|HKD|港幣|港元)\s*[-+]?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i, cur: 'HKD' },
-          { re: /[-+]\s*(?:HK\$|HKD|港幣)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i, cur: 'HKD' },
+          { re: /(?:HK\$|HK[DO0PB]|Hkp|港幣|港元)\s*[-+]?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i, cur: 'HKD' },
+          { re: /[-+]\s*(?:HK\$|HK[DO0PB]|Hkp|港幣)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i, cur: 'HKD' },
           { re: /(?:RMB|CNY|人民幣|人民币|￥|¥)\s*[-+]?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i, cur: 'CNY' },
           { re: /[-+]\s*(?:￥|¥)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i, cur: 'CNY' },
           { re: /(?:US\$|USD)\s*[-+]?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i, cur: 'USD' },
@@ -1913,12 +1913,21 @@
         let foundAmt = null;
         const cleanLines = lines.filter(l => !isBalanceOrNoiseLine(l));
 
-        // Priority A: explicitly labeled amount line, PayMe sentence, or signed hero amount line
-        for (const l of cleanLines) {
-          if (/(?:付款金額|支付金額|繳費金額|缴费金额|實付|实付|交易金額|總計|合計|你已向|您已向|你已從|You\s+paid)/i.test(l)
-            || /^[-+]\s*(?:HK\$|¥|￥|\$|[0-9])/i.test(l)) {
-            const res = extractAmtFromLine(l);
+        // Priority 0: Hero amount line immediately following "支付成功 / 付款成功 / 交易成功"
+        for (let i = 0; i < cleanLines.length - 1; i++) {
+          if (/^(?:支付成功|付款成功|交易成功|收款成功|繳費完成|缴费完成)[！!]?$/.test(cleanLines[i])) {
+            const res = extractAmtFromLine(cleanLines[i + 1]);
             if (res && res.amount > 0) { foundAmt = res; break; }
+          }
+        }
+        // Priority A: explicitly labeled amount line, PayMe sentence, or signed hero amount line
+        if (!foundAmt) {
+          for (const l of cleanLines) {
+            if (/(?:付款金額|支付金額|繳費金額|缴费金额|實付|实付|交易金額|總計|合計|你已向|您已向|你已從|You\s+paid)/i.test(l)
+              || /^[-+]\s*(?:HK\$|HK[DO0PB]|Hkp|¥|￥|\$|[0-9])/i.test(l)) {
+              const res = extractAmtFromLine(l);
+              if (res && res.amount > 0) { foundAmt = res; break; }
+            }
           }
         }
         // Priority B: any clean line with currency or decimal amount
@@ -1948,7 +1957,7 @@
         const isoDate = full.match(/(20\d{2})[-/年](\d{1,2})[-/月](\d{1,2})/);
         if (isoDate) date = `${isoDate[1]}-${pad2(isoDate[2])}-${pad2(isoDate[3])}`;
 
-        // 5. Merchant / Recipient extraction (supports multi-word English & Chinese names!)
+        // 5. Merchant / Recipient extraction (supports multi-word English & Chinese names + iOS top-left breadcrumb!)
         let merchant = '';
         const labeledPatterns = [
           /(?:你已|您已)?向\s*([^\n，,。；;]{1,36}?)\s*(?:付款|支付)/,
@@ -1966,14 +1975,30 @@
           }
         }
 
+        // Check iOS top-left back-to-app breadcrumb (e.g. "◀ 吉野家 Yoshinoya" often OCR'd as "4 吉野家 Yoshinoya a!) 5G")
         if (!merchant) {
-          const uiNoiseRe = /^(?:\d{1,3}|5G|4G|LTE|Wi-?Fi|\d{1,2}:\d{2}|\d{1,3}%|成功[！!]?|付款成功|支付成功|交易成功|繳費完成|缴费完成|收款成功|已完成|完成|確定|确定|返回|關閉|关闭|分享|詳情|详情|AlipayHK|PayMe|八達通|Octopus|微信支付|微信|支付寶|支付宝|淘寶|淘宝|PPS\s*繳費靈|PPS|憑證|凭证|付款方式.*|支付方式.*|交易時間.*|交易时间.*|餘額.*|余额.*|可用餘額.*|參考編號.*|参考编号.*|交易單號.*|交易单号.*|[\d\s\-/:年月日HK$¥￥RMB+.,!！?？]+)$/i;
+          for (const l of lines.slice(0, 4)) {
+            const bm = l.match(/^[◀◄<4]\s*([\u4e00-\u9fffA-Za-z][\u4e00-\u9fffA-Za-z0-9\s&'.-]{1,28}?)(?:\s+(?:[a-z]{1,2}[!\)]|5G|4G|LTE|Wi-?Fi|\d{1,3}%).*|$)/i);
+            if (bm && bm[1]) {
+              const cand = bm[1].replace(/\s+(?:5G|4G|LTE|Wi-?Fi)$/i, '').trim();
+              if (cand.length >= 2 && !/^(?:AlipayHK|PayMe|WeChat|Octopus|Safari|捷徑|Shortcuts|錢包帳本)$/i.test(cand)) {
+                merchant = cand;
+                break;
+              }
+            }
+          }
+        }
+
+        if (!merchant) {
+          const uiNoiseRe = /^(?:\d{1,3}|5G|4G|LTE|Wi-?Fi|\d{1,2}:\d{2}|\d{1,3}%|HK|成功[！!]?|付款成功|支付成功|交易成功|繳費完成|缴费完成|收款成功|已完成|完成(?:\s*\(\d+\))?|確定|确定|返回|關閉|关闭|分享|詳情|详情|AlipayHK|PayMe|八達通|Octopus|微信支付|微信|支付寶|支付宝|淘寶|淘宝|PPS\s*繳費靈|PPS|憑證|凭证|付款方式.*|支付方式.*|交易時間.*|交易时间.*|餘額.*|余额.*|可用餘額.*|港幣餘額|參考編號.*|参考编号.*|交易單號.*|交易单号.*|[\d\s\-/:年月日HK$¥￥RMB+.,!！?？()<>]+)$/i;
           for (const l of cleanLines) {
             if (l.length < 2 || l.length > 36) continue;
             if (uiNoiseRe.test(l)) continue;
             if (extractAmtFromLine(l)) continue;
-            // Skip garbled symbol-heavy OCR noise or short ALL-CAPS artifacts like "ARID !"
+            // Skip short Latin OCR icon noise (e.g. "ae", "Sey", "ARID !", "HKB—1+75-00")
+            if (/^[A-Za-z]{1,4}\s*[!！?？]?$/.test(l)) continue;
             if (/^[A-Z]{2,6}\s*[!！?？]?$/.test(l)) continue;
+            if (/(?:HKB|MKB|HKD).{0,3}[0-9一—+-]{2,}/i.test(l)) continue;
             const validChars = (l.match(/[\u4e00-\u9fffA-Za-z0-9]/g) || []).length;
             if (validChars / l.length < 0.5) continue;
             merchant = l.replace(/^(?:給|给|向)\s*/, '').trim();
@@ -3768,7 +3793,7 @@
         const topLimit = Math.floor(h * 0.35) * w;
 
         let paymeFull = 0, paymeTop = 0;
-        let alipayFull = 0, alipayTop = 0;
+        let alipayFull = 0, alipayTop = 0, alipayCyanPurple = 0;
         let wechatFull = 0;
         let taobaoFull = 0, taobaoTop = 0;
         let octopusFull = 0, octopusTop = 0;
@@ -3783,9 +3808,13 @@
           if (r > 165 && g < 60 && b < 60 && (r - Math.max(g, b)) > 105) {
             paymeFull++;
             if (inTop) paymeTop++;
-          } else if (b > 170 && r < 85 && g >= 75 && (b - r) > 85) {
+          } else if (b > 170 && r < 95 && g >= 75 && (b - r) > 80) {
             alipayFull++;
+            alipayCyanPurple++;
             if (inTop) alipayTop++;
+          } else if (b > 195 && r > 85 && r < 168 && g < 145) {
+            // AlipayHK signature purple-blue gradient (icon & A. Point bar)
+            alipayCyanPurple++;
           } else if (g > 145 && r < 75 && b < 130 && (g - r) > 75 && (g - b) > 25) {
             wechatFull++;
           } else if (r > 215 && g >= 45 && g <= 115 && b < 55) {
@@ -3801,6 +3830,7 @@
         const rPaymeTop = paymeTop / Math.max(1, topLimit);
         const rAlipayFull = alipayFull / total;
         const rAlipayTop = alipayTop / Math.max(1, topLimit);
+        const rAlipayCP = alipayCyanPurple / total;
         const rWechatFull = wechatFull / total;
         const rTaobaoFull = taobaoFull / total;
         const rTaobaoTop = taobaoTop / Math.max(1, topLimit);
@@ -3814,8 +3844,8 @@
         if (rPaymeFull >= 0.30 || rPaymeTop >= 0.50) {
           return { walletId: 'payme', currency: 'HKD', label: 'PayMe 鮮紅介面', isWhiteOnRed, isDarkBg };
         }
-        if (rAlipayTop >= 0.12 || rAlipayFull >= 0.08) {
-          return { walletId: 'alipayhk', currency: 'HKD', label: 'AlipayHK 藍色介面', isWhiteOnRed: false, isDarkBg };
+        if ((rAlipayTop >= 0.10 || rAlipayFull >= 0.045 || rAlipayCP >= 0.055) && rWechatFull < 0.015) {
+          return { walletId: 'alipayhk', currency: 'HKD', label: 'AlipayHK 藍紫介面', isWhiteOnRed: false, isDarkBg };
         }
         if (rWechatFull >= 0.01 && rPaymeFull < 0.10) {
           return { walletId: 'wechat', currency: 'CNY', label: '微信支付綠色介面', isWhiteOnRed: false, isDarkBg };
@@ -3847,10 +3877,13 @@
         return new Promise((resolve, reject) => {
           const iw = img.naturalWidth || img.width;
           const ih = img.naturalHeight || img.height;
-          // Crop top 7.5% status bar (clock, 5G, battery number)
-          const cropY = Math.round(ih * 0.075);
+          const whiteOnRed = !!(colorHint && colorHint.isWhiteOnRed);
+          const darkBg = !!(colorHint && colorHint.isDarkBg);
+          // Only crop top status bar on solid-red PayMe screens; preserve top-left iOS merchant breadcrumb on light screens (e.g. "◀ 吉野家 Yoshinoya")
+          const cropY = whiteOnRed ? Math.round(ih * 0.085) : 0;
           const cropH = Math.max(1, ih - cropY);
-          const scale = Math.min(1, 1080 / Math.max(1, iw));
+          // Upscale narrow screenshots up to ~960px (max 2x) for sharper small Chinese/English fonts
+          const scale = iw < 900 ? Math.min(2, 960 / Math.max(1, iw)) : Math.min(1, 1080 / Math.max(1, iw));
           const cw = Math.max(1, Math.round(iw * scale));
           const ch = Math.max(1, Math.round(cropH * scale));
 
@@ -3858,12 +3891,12 @@
           canvas.width = cw;
           canvas.height = ch;
           const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(img, 0, cropY, iw, cropH, 0, 0, cw, ch);
 
           const imgData = ctx.getImageData(0, 0, cw, ch);
           const d = imgData.data;
-          const whiteOnRed = !!(colorHint && colorHint.isWhiteOnRed);
-          const darkBg = !!(colorHint && colorHint.isDarkBg);
 
           for (let i = 0; i < d.length; i += 4) {
             const r = d[i], g = d[i + 1], b = d[i + 2];
@@ -3876,8 +3909,8 @@
               const lum = 0.299 * r + 0.587 * g + 0.114 * b;
               v = Math.max(0, Math.min(255, Math.round((255 - lum - 15) * 1.15)));
             } else {
-              const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-              v = Math.max(0, Math.min(255, Math.round((lum - 18) * 1.14)));
+              // Clean grayscale preserves anti-aliased thin fonts (like HKD 171.14 & 吉野家)
+              v = Math.max(0, Math.min(255, Math.round(0.299 * r + 0.587 * g + 0.114 * b)));
             }
             d[i] = d[i + 1] = d[i + 2] = v;
             d[i + 3] = 255;

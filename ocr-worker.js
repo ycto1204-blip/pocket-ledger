@@ -40,12 +40,28 @@ async function gunzipIfNeeded(arrayBuffer) {
   // Check gzip magic header 0x1F 0x8B (in case server already transparently decompressed)
   if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
     if (typeof DecompressionStream === 'undefined') {
-      throw new Error('此瀏覽器版本不支援內置解壓縮，請更新 iOS 或改用快捷貼圖填寫');
+      throw new Error('此瀏覽器版本不支援內置解壓縮，請更新 iOS 或改用望圖填寫');
     }
     const ds = new DecompressionStream('gzip');
-    const stream = new Blob([bytes]).stream().pipeThrough(ds);
-    const outBuf = await new Response(stream).arrayBuffer();
-    return new Uint8Array(outBuf);
+    const writer = ds.writable.getWriter();
+    writer.write(bytes);
+    writer.close();
+    const reader = ds.readable.getReader();
+    const chunks = [];
+    let totalLen = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      totalLen += value.byteLength;
+    }
+    const out = new Uint8Array(totalLen);
+    let offset = 0;
+    for (const c of chunks) {
+      out.set(c, offset);
+      offset += c.byteLength;
+    }
+    return out;
   }
   return bytes;
 }

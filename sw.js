@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pocket-ledger-hk-v7.1';
+const CACHE_NAME = 'pocket-ledger-hk-v7.2';
 const OCR_CACHE_NAME = 'pocket-ledger-ocr-v1';
 const ASSETS = [
   './',
