@@ -1356,13 +1356,30 @@
     .roaming-pet.facing-left .roaming-pet-img {
       transform: scaleX(-1);
     }
+    .roaming-pet.walking.has-run-frames .roaming-pet-body {
+      width: 112px;
+      height: 78px;
+      animation: petRunBounce 0.36s ease-in-out infinite;
+    }
+    .roaming-pet.act-sleep.has-sleep-sprite .roaming-pet-body {
+      width: 106px;
+      height: 78px;
+      animation: petCloudSleep 2.8s ease-in-out infinite;
+    }
+    .roaming-pet.act-sleep.has-sleep-sprite .roaming-pet-shadow {
+      width: 66px;
+      opacity: 0.16;
+    }
+    .roaming-pet.act-sleep.has-builtin-zzz .pet-zzz {
+      display: none;
+    }
     .roaming-pet-shadow {
       width: 48px;
       height: 10px;
       border-radius: 50%;
       background: rgba(24, 32, 50, 0.22);
       margin-top: -5px;
-      transition: transform 0.18s ease, opacity 0.18s ease;
+      transition: transform 0.18s ease, opacity 0.18s ease, width 0.2s ease;
       pointer-events: none;
     }
     .roaming-pet.dragging .roaming-pet-shadow {
@@ -1394,6 +1411,14 @@
     @keyframes petWalk {
       0%, 100% { transform: translateY(0) rotate(-3deg); }
       50% { transform: translateY(-7px) rotate(3deg); }
+    }
+    @keyframes petRunBounce {
+      0%, 100% { transform: translateY(0) scale(1, 1); }
+      50% { transform: translateY(-5px) scale(1.02, 0.98); }
+    }
+    @keyframes petCloudSleep {
+      0%, 100% { transform: translateY(0) scale(1, 1); }
+      50% { transform: translateY(-3px) scale(1.03, 0.97); }
     }
     @keyframes petHop {
       0% { transform: translateY(0) scale(1, 1); }
@@ -1700,9 +1725,17 @@
           defaultName: '風虎仔',
           title: '疾風招財大使',
           image: './ambassador-tiger.png',
+          runFrames: ['./ambassador-tiger-run1.png', './ambassador-tiger-run2.png'],
+          runFrameMs: 185,
+          sleepImage: './ambassador-tiger-sleep.png',
+          sleepHasBuiltInZzz: true,
           framed: false,
           dragLines: ['咦～要帶我飛去邊度呀？🌪️', '輕手啲拎我呀，我怕癢㗎～🐾', '乘風起飛！你想擺我去邊個角落？'],
           landLines: ['呢度風景唔錯！我就企喺度幫你睇數啦～🐾', '安全著陸！風虎仔繼續巡邏你個荷包！✨'],
+          sleepWakeLines: [
+            (n) => `唔...俾你嗌醒添！${n}即刻醒神幫你睇實荷包！☁️`,
+            (n) => `呼～啱啱喺朵雲上面發緊慳錢美夢，有新單要記呀？🐯`
+          ],
           tapLines: [
             (n) => `呼～${n}乘風報到！今日啲使費記低晒未呀？🌪️`,
             (n) => `點我做咩呀？${n}幫你吹走亂使錢嘅壞習慣！💨`,
@@ -2683,19 +2716,72 @@
         return `辛苦晒一日啦！臨瞓前睇睇今日啲使費，${name}陪你輕鬆理財🌙`;
       }
 
-      // === ROAMING FINANCE AMBASSADOR ENGINE (Walk, Random Actions, Drag & Drop, Tap Dialogue) ===
+      // === ROAMING FINANCE AMBASSADOR ENGINE (Run Frames, Sleep Sprite, Random Actions, Drag & Drop, Tap Dialogue) ===
       const petRuntime = {
         el: null,
+        imgEl: null,
         bubbleEl: null,
         x: 0,
         y: 0,
         dragging: false,
         walkTimer: null,
+        runFrameTimer: null,
+        runFrameIdx: 0,
+        spriteMode: 'idle',
         aiTimer: null,
         bubbleTimer: null,
         actTimer: null,
         tapIdx: 0
       };
+
+      const preloadedSpriteUrls = new Set();
+      function preloadAmbassadorSprites(amb) {
+        if (!amb || typeof Image === 'undefined') return;
+        const urls = [amb.image];
+        if (Array.isArray(amb.runFrames)) urls.push(...amb.runFrames);
+        if (amb.sleepImage) urls.push(amb.sleepImage);
+        urls.forEach(u => {
+          if (!u || preloadedSpriteUrls.has(u)) return;
+          preloadedSpriteUrls.add(u);
+          try {
+            const preloadImg = new Image();
+            preloadImg.src = u;
+          } catch (e) {}
+        });
+      }
+
+      function stopPetRunFrames() {
+        clearInterval(petRuntime.runFrameTimer);
+        petRuntime.runFrameTimer = null;
+      }
+
+      function setPetSpriteMode(mode) {
+        stopPetRunFrames();
+        petRuntime.spriteMode = mode || 'idle';
+        if (!petRuntime.imgEl) return;
+        const amb = getActiveAmbassador();
+        if (mode === 'run' && Array.isArray(amb.runFrames) && amb.runFrames.length > 0) {
+          petRuntime.runFrameIdx = 0;
+          petRuntime.imgEl.src = amb.runFrames[0];
+          if (amb.runFrames.length > 1) {
+            const intervalMs = amb.runFrameMs || 185;
+            petRuntime.runFrameTimer = setInterval(() => {
+              if (!petRuntime.imgEl || petRuntime.spriteMode !== 'run') {
+                stopPetRunFrames();
+                return;
+              }
+              petRuntime.runFrameIdx = (petRuntime.runFrameIdx + 1) % amb.runFrames.length;
+              petRuntime.imgEl.src = amb.runFrames[petRuntime.runFrameIdx];
+            }, intervalMs);
+          }
+        } else if (mode === 'sleep' && amb.sleepImage) {
+          // Ensure drawn ZZZ... text inside sleep sprite is never mirrored backwards
+          if (petRuntime.el) petRuntime.el.classList.remove('facing-left');
+          petRuntime.imgEl.src = amb.sleepImage;
+        } else {
+          petRuntime.imgEl.src = amb.image;
+        }
+      }
 
       function getPetBounds() {
         const vw = window.innerWidth || 390;
@@ -2703,8 +2789,8 @@
         const pw = 82;
         const ph = 92;
         return {
-          minX: 8,
-          maxX: Math.max(8, vw - pw - 8),
+          minX: 16,
+          maxX: Math.max(16, vw - pw - 16),
           minY: 74,
           maxY: Math.max(120, vh - ph - 96),
           vw, vh, pw, ph
@@ -2741,8 +2827,10 @@
       }
 
       function clearPetActionClasses() {
+        stopPetRunFrames();
         if (!petRuntime.el) return;
         petRuntime.el.classList.remove('walking', 'act-hop', 'act-wiggle', 'act-spin', 'act-sleep', 'act-land');
+        setPetSpriteMode('idle');
       }
 
       function triggerPetAction(act, durationMs = 700) {
@@ -2752,6 +2840,7 @@
         void petRuntime.el.offsetWidth;
         if (act === 'sleep') {
           petRuntime.el.classList.add('act-sleep');
+          setPetSpriteMode('sleep');
         } else if (act) {
           petRuntime.el.classList.add(`act-${act}`);
           petRuntime.actTimer = setTimeout(() => {
@@ -2775,6 +2864,7 @@
 
       function stopPetWalk() {
         clearTimeout(petRuntime.walkTimer);
+        stopPetRunFrames();
         if (!petRuntime.el) return;
         // Freeze at current computed position if mid-walk
         try {
@@ -2784,12 +2874,13 @@
           }
         } catch (e) {}
         petRuntime.el.classList.remove('walking');
+        if (petRuntime.spriteMode === 'run') setPetSpriteMode('idle');
       }
 
       function scheduleNextPetAI(delayMs) {
         clearTimeout(petRuntime.aiTimer);
         if (!state.roamingEnabled || !petRuntime.el) return;
-        const wait = typeof delayMs === 'number' ? delayMs : (4800 + Math.random() * 4800);
+        const wait = typeof delayMs === 'number' ? delayMs : (4600 + Math.random() * 4600);
         petRuntime.aiTimer = setTimeout(() => runPetAIStep(), wait);
       }
 
@@ -2804,19 +2895,20 @@
           scheduleNextPetAI(3500);
           return;
         }
+        const amb = getActiveAmbassador();
+        const hasRunFrames = Array.isArray(amb.runFrames) && amb.runFrames.length > 0;
         const roll = Math.random();
-        if (roll < 0.48) {
-          // Walk to a random nearby or across-screen spot
+        if (roll < 0.50) {
+          // Run / walk to a random spot across the app
           const b = getPetBounds();
           const spanX = Math.max(60, b.maxX - b.minX);
           const spanY = Math.max(80, b.maxY - b.minY);
           const targetX = b.minX + Math.random() * spanX;
-          // Prefer lower 65% of screen slightly so it feels grounded, while still able to roam anywhere
           const targetY = b.minY + (0.2 + Math.random() * 0.8) * spanY;
           const dx = targetX - petRuntime.x;
           const dy = targetY - petRuntime.y;
           const dist = Math.hypot(dx, dy);
-          if (dist < 28) {
+          if (dist < 32) {
             triggerPetAction('hop', 600);
             scheduleNextPetAI();
             return;
@@ -2824,22 +2916,25 @@
           clearPetActionClasses();
           petRuntime.el.classList.toggle('facing-left', dx < 0);
           petRuntime.el.classList.add('walking');
-          const dur = Math.max(1000, Math.min(4800, Math.round((dist / 78) * 1000)));
+          setPetSpriteMode('run');
+          const speedPxPerSec = hasRunFrames ? 105 : 78;
+          const dur = Math.max(1000, Math.min(4400, Math.round((dist / speedPxPerSec) * 1000)));
           setPetCoords(targetX, targetY, dur);
           clearTimeout(petRuntime.walkTimer);
           petRuntime.walkTimer = setTimeout(() => {
+            stopPetRunFrames();
             if (petRuntime.el) petRuntime.el.classList.remove('walking');
+            if (petRuntime.spriteMode === 'run') setPetSpriteMode('idle');
             scheduleNextPetAI();
           }, dur + 60);
-        } else if (roll < 0.64) {
+        } else if (roll < 0.62) {
           triggerPetAction('hop', 600);
           scheduleNextPetAI();
-        } else if (roll < 0.76) {
+        } else if (roll < 0.72) {
           triggerPetAction('spin', 700);
           scheduleNextPetAI();
-        } else if (roll < 0.88) {
+        } else if (roll < 0.84) {
           // Spontaneous encouragement or contextual budget quote
-          const amb = getActiveAmbassador();
           const name = getAmbassadorName(amb.id);
           const stats = getMonthStats(ui.month);
           const overallBudget = Number((state.budgets && state.budgets.overall) || 0);
@@ -2850,8 +2945,9 @@
           petSay(msg, 'wiggle', 4200);
           scheduleNextPetAI(6200 + Math.random() * 4000);
         } else {
+          // Nap peacefully (uses dedicated cloud sleep sprite when available)
           triggerPetAction('sleep');
-          scheduleNextPetAI(6500 + Math.random() * 4000);
+          scheduleNextPetAI(7500 + Math.random() * 4500);
         }
       }
 
@@ -2862,28 +2958,40 @@
         clearTimeout(petRuntime.walkTimer);
         clearTimeout(petRuntime.bubbleTimer);
         clearTimeout(petRuntime.actTimer);
+        stopPetRunFrames();
+        petRuntime.spriteMode = 'idle';
 
         if (!state.roamingEnabled) {
           layer.innerHTML = '';
           petRuntime.el = null;
+          petRuntime.imgEl = null;
           petRuntime.bubbleEl = null;
           return;
         }
 
         const amb = getActiveAmbassador();
         const name = getAmbassadorName(amb.id);
+        preloadAmbassadorSprites(amb);
+
+        const petClasses = ['roaming-pet'];
+        if (amb.framed) petClasses.push('framed');
+        if (Array.isArray(amb.runFrames) && amb.runFrames.length > 0) petClasses.push('has-run-frames');
+        if (amb.sleepImage) petClasses.push('has-sleep-sprite');
+        if (amb.sleepHasBuiltInZzz) petClasses.push('has-builtin-zzz');
+
         layer.innerHTML = `
-          <div id="roaming-pet" class="roaming-pet ${amb.framed ? 'framed' : ''}" role="button" tabindex="0" aria-label="財務大使 ${escapeHtml(name)}（輕按對話，長按拖曳移動）">
+          <div id="roaming-pet" class="${petClasses.join(' ')}" role="button" tabindex="0" aria-label="財務大使 ${escapeHtml(name)}（輕按對話，長按拖曳移動）">
             <div id="roaming-pet-bubble" class="pet-bubble"></div>
             <div class="roaming-pet-body">
               <span class="pet-zzz" aria-hidden="true">💤</span>
-              <img class="roaming-pet-img" src="${escapeHtml(amb.image)}" alt="${escapeHtml(name)}" draggable="false" />
+              <img id="roaming-pet-img" class="roaming-pet-img" src="${escapeHtml(amb.image)}" alt="${escapeHtml(name)}" draggable="false" />
             </div>
             <div class="roaming-pet-shadow" aria-hidden="true"></div>
           </div>
         `;
 
         petRuntime.el = document.getElementById('roaming-pet');
+        petRuntime.imgEl = document.getElementById('roaming-pet-img');
         petRuntime.bubbleEl = document.getElementById('roaming-pet-bubble');
 
         const b = getPetBounds();
@@ -2895,11 +3003,13 @@
         let startClientX = 0, startClientY = 0;
         let origX = 0, origY = 0;
         let moved = false;
+        let wasSleeping = false;
         let activePointerId = null;
 
         petRuntime.el.addEventListener('pointerdown', (e) => {
           if (e.button && e.button !== 0) return;
           activePointerId = e.pointerId;
+          wasSleeping = petRuntime.el.classList.contains('act-sleep');
           stopPetWalk();
           clearPetActionClasses();
           startClientX = e.clientX;
@@ -2948,7 +3058,7 @@
             petSay(landLine, 'land', 3400);
             scheduleNextPetAI(5500);
           } else {
-            // Crisp tap interaction!
+            // Crisp tap interaction (with special wake-up dialogue if napping!)
             playSfx('tap');
             const curAmb = getActiveAmbassador();
             const curName = getAmbassadorName(curAmb.id);
@@ -2956,11 +3066,16 @@
             const overallBudget = Number((state.budgets && state.budgets.overall) || 0);
             ui.buddyNotice = '';
             const idx = petRuntime.tapIdx++;
-            const msg = idx % 3 === 2
-              ? getBuddyMessage(stats, overallBudget)
-              : curAmb.tapLines[idx % curAmb.tapLines.length](curName);
-            const acts = ['hop', 'wiggle', 'spin'];
-            petSay(msg, acts[idx % acts.length], 4200);
+            if (wasSleeping && Array.isArray(curAmb.sleepWakeLines) && curAmb.sleepWakeLines.length > 0) {
+              const wakeMsg = curAmb.sleepWakeLines[idx % curAmb.sleepWakeLines.length](curName);
+              petSay(wakeMsg, 'hop', 4200);
+            } else {
+              const msg = idx % 3 === 2
+                ? getBuddyMessage(stats, overallBudget)
+                : curAmb.tapLines[idx % curAmb.tapLines.length](curName);
+              const acts = ['hop', 'wiggle', 'spin'];
+              petSay(msg, acts[idx % acts.length], 4200);
+            }
             scheduleNextPetAI(6000);
           }
         };
@@ -5826,7 +5941,7 @@
         });
       }
 
-      window.__app = { closeModal, parseBatchPaymentText, parseScreenshotReceipt, parseImportedCSV, autoSaveFromScreenshot, computeBadges, getBuddyMessage, openScreenshotHubModal, detectWalletFromCanvas, getRecentMerchants, AMBASSADORS, refreshRoamingPet, petSay, getActiveAmbassador, getAmbassadorName };
+      window.__app = { closeModal, parseBatchPaymentText, parseScreenshotReceipt, parseImportedCSV, autoSaveFromScreenshot, computeBadges, getBuddyMessage, openScreenshotHubModal, detectWalletFromCanvas, getRecentMerchants, AMBASSADORS, refreshRoamingPet, petSay, getActiveAmbassador, getAmbassadorName, setPetSpriteMode, triggerPetAction };
 
       applyTheme();
       applySoundIcon();

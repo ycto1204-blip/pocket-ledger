@@ -1,10 +1,13 @@
-const CACHE_NAME = 'pocket-ledger-hk-v8';
+const CACHE_NAME = 'pocket-ledger-hk-v9';
 const OCR_CACHE_NAME = 'pocket-ledger-ocr-v1';
 const ASSETS = [
   './',
   './index.html',
   './ocr-worker.js',
   './ambassador-tiger.png',
+  './ambassador-tiger-run1.png',
+  './ambassador-tiger-run2.png',
+  './ambassador-tiger-sleep.png',
   './buddy.gif',
   './manifest.webmanifest',
   './apple-touch-icon.png',
