@@ -1243,6 +1243,60 @@
       color: var(--ink-secondary);
     }
 
+    .snap-preview-box {
+      position: relative;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface-muted);
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .snap-preview-box img {
+      width: 100%;
+      max-height: 155px;
+      object-fit: contain;
+      display: block;
+      transition: max-height 0.2s ease;
+      background: #0F172A;
+    }
+    .snap-preview-box.expanded img {
+      max-height: 460px;
+    }
+    .snap-preview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      border-top: 1.5px solid var(--border-soft);
+    }
+
+    .snap-drop-zone {
+      border: 2.5px dashed var(--poke-blue);
+      border-radius: 16px;
+      padding: 14px 12px;
+      background: var(--surface-subtle);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .ocr-progress-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 16px;
+      background: var(--surface-subtle);
+      border: 2px solid var(--border);
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -1752,12 +1806,14 @@
         return results;
       }
 
-      // Dedicated single-receipt multi-line OCR parser (for iPhone Back-Tap screenshot shortcuts)
-      function parseScreenshotReceipt(rawText) {
+      // Dedicated single-receipt multi-line OCR parser (for in-app image OCR & iPhone screenshot shortcuts)
+      function parseScreenshotReceipt(rawText, opts = {}) {
+        const colorHint = opts.colorHint || null;
+        const allowEmptyAmount = !!opts.allowEmptyAmount;
         const rawClean = String(rawText || '')
           .replace(/[\u200B-\u200D\uFEFF\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
           .trim();
-        if (!rawClean) return null;
+        if (!rawClean && !allowEmptyAmount) return null;
 
         // Check optional [APP:xxx] header line from iOS Shortcut "取得目前的 App"
         let explicitApp = '';
@@ -1765,13 +1821,14 @@
         if (appTagMatch) explicitApp = appTagMatch[1].trim();
         const raw = rawClean.replace(/^\[APP:[^\]]+\]\s*/gim, '').trim();
 
-        const lines = raw.split(/\r?\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+        const lines = raw ? raw.split(/\r?\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean) : [];
         const full = lines.join(' ');
 
-        // 1. Detect wallet (foreground App tag first -> explicit brand -> unique HK UI phrasing)
+        // 1. Detect wallet (foreground App tag -> explicit brand in text -> image color fingerprint -> HK UI phrasing)
         let walletId = 'payme';
         let defaultCur = 'HKD';
         let walletConfident = true;
+        let walletSource = '';
 
         const matchWalletStr = (src) => {
           if (/payme/i.test(src)) return { id: 'payme', cur: 'HKD' };
@@ -1791,19 +1848,27 @@
         const fromText = !fromApp ? matchWalletStr(full) : null;
 
         if (fromApp) {
-          walletId = fromApp.id; defaultCur = fromApp.cur;
+          walletId = fromApp.id; defaultCur = fromApp.cur; walletSource = `App 標籤：${explicitApp}`;
         } else if (fromText) {
-          walletId = fromText.id; defaultCur = fromText.cur;
+          walletId = fromText.id; defaultCur = fromText.cur; walletSource = '截圖文字辨識';
+        } else if (colorHint && colorHint.walletId) {
+          walletId = colorHint.walletId;
+          defaultCur = colorHint.currency || getWallet(walletId).currency || 'HKD';
+          walletSource = `顏色指紋：${colorHint.label || getWallet(walletId).name}`;
+          // If Alipay blue header has explicit CNY currency symbol, treat as Mainland Alipay
+          if (walletId === 'alipayhk' && /(?:¥|￥|RMB|CNY|人民幣|人民币)/i.test(full) && !/HK\$|HKD|港幣/i.test(full)) {
+            walletId = 'alipaycn'; defaultCur = 'CNY';
+          }
         } else if (/(?:你已向|您已向).{1,40}(?:付款|支付)\s*(?:港幣|HK\$|HKD)/i.test(full)
           || /(?:你已從|您已從).{1,40}收到\s*(?:港幣|HK\$|HKD)/i.test(full)
           || /成功[！!][\s\S]{0,40}港幣/i.test(full)
           || /You(?:'ve)?\s+(?:paid|sent|received)\s+.{1,40}HKD/i.test(full)) {
           // Signature PayMe HK UI phrasing (PayMe success screen has red bg and no "PayMe" word)
-          walletId = 'payme'; defaultCur = 'HKD';
+          walletId = 'payme'; defaultCur = 'HKD'; walletSource = 'PayMe 句式辨識';
         } else if (/付款成功[\s\S]{0,40}HK\$/i.test(full)) {
-          walletId = 'alipayhk'; defaultCur = 'HKD';
+          walletId = 'alipayhk'; defaultCur = 'HKD'; walletSource = 'AlipayHK 句式辨識';
         } else if (/支付成功[\s\S]{0,40}[¥￥]/i.test(full)) {
-          walletId = 'wechat'; defaultCur = 'CNY';
+          walletId = 'wechat'; defaultCur = 'CNY'; walletSource = '微信句式辨識';
         } else {
           walletId = 'payme'; defaultCur = 'HKD'; walletConfident = false;
         }
@@ -1864,7 +1929,19 @@
             if (res && res.amount > 0) { foundAmt = res; break; }
           }
         }
-        if (!foundAmt) return parseSinglePaymentText(full);
+        if (!foundAmt) {
+          const singleFallback = full ? parseSinglePaymentText(full) : null;
+          if (singleFallback && singleFallback.amount > 0) {
+            if (colorHint && colorHint.walletId && !fromApp && !fromText) {
+              singleFallback.walletId = walletId;
+              singleFallback.walletConfident = true;
+              singleFallback.walletSource = walletSource;
+            }
+            return singleFallback;
+          }
+          if (!allowEmptyAmount) return null;
+          foundAmt = { amount: '', currency: defaultCur };
+        }
 
         // 4. Date detection
         let date = todayStr();
@@ -1895,14 +1972,15 @@
             if (l.length < 2 || l.length > 36) continue;
             if (uiNoiseRe.test(l)) continue;
             if (extractAmtFromLine(l)) continue;
-            // Skip garbled symbol-heavy OCR noise
+            // Skip garbled symbol-heavy OCR noise or short ALL-CAPS artifacts like "ARID !"
+            if (/^[A-Z]{2,6}\s*[!！?？]?$/.test(l)) continue;
             const validChars = (l.match(/[\u4e00-\u9fffA-Za-z0-9]/g) || []).length;
             if (validChars / l.length < 0.5) continue;
             merchant = l.replace(/^(?:給|给|向)\s*/, '').trim();
             break;
           }
         }
-        if (!merchant) {
+        if (!merchant && !allowEmptyAmount) {
           merchant = type === 'transfer' ? `${getWallet(toWalletId).name} 增值` : `${getWallet(walletId).name} 截圖交易`;
         }
 
@@ -1915,6 +1993,7 @@
           currency: foundAmt.currency,
           walletId,
           walletConfident,
+          walletSource,
           toWalletId,
           categoryId,
           merchant,
@@ -3033,7 +3112,7 @@
                   </div>
                 </div>
               </div>
-              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:var(--surface-subtle);border:2px solid var(--border-soft);">
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:var(--surface-subtle);border:2px solid var(--border-soft);margin-bottom:8px;">
                 <div>
                   <div style="font-weight:800;font-size:13px;">🔊 8-bit 復古掌機音效</div>
                   <div style="font-size:11.5px;color:var(--ink-muted);">記帳、對帳吻合與解鎖徽章時播放（100% 本機合成）</div>
@@ -3041,6 +3120,13 @@
                 <button class="btn ${state.soundEnabled ? 'btn-primary' : 'btn-secondary'} btn-sm" type="button" data-action="toggle-sound">
                   ${state.soundEnabled ? '已開啟' : '已靜音'}
                 </button>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:var(--surface-subtle);border:2px solid var(--border-soft);">
+                <div>
+                  <div style="font-weight:800;font-size:13px;">🧠 截圖圖片離線辨識模型</div>
+                  <div style="font-size:11.5px;color:var(--ink-muted);">約 6.4 MB（繁中＋英文），快取後永久離線可用</div>
+                </div>
+                <button id="warmup-ocr-btn" class="btn btn-secondary btn-sm" style="flex-shrink:0;" type="button" data-action="warmup-ocr">預先快取</button>
               </div>
             </section>
 
@@ -3580,10 +3666,349 @@
         renderPrompt();
       }
 
-      function autoSaveFromScreenshot(rawText) {
-        const parsed = parseScreenshotReceipt(rawText);
-        if (!parsed || !parsed.amount || parsed.amount <= 0) {
-          ui.tab = 'hub';
+      function getRecentMerchants(limit = 6) {
+        const seen = new Set();
+        const list = [];
+        for (const tx of state.transactions) {
+          const m = String(tx.merchant || '').trim();
+          if (!m || m.length > 22 || /對帳補記|截圖交易|每月租金|每月薪金/.test(m)) continue;
+          if (!seen.has(m)) {
+            seen.add(m);
+            list.push(m);
+            if (list.length >= limit) break;
+          }
+        }
+        return list;
+      }
+
+      // === IN-APP 100% OFFLINE SCREENSHOT IMAGE ENGINE (Color Fingerprint + Canvas Preprocess + Self-Hosted WASM OCR) ===
+      let ocrWorker = null;
+      let ocrJobSeq = 0;
+      let ocrActiveJob = null;
+
+      function getOcrWorker() {
+        if (!ocrWorker) {
+          ocrWorker = new Worker('./ocr-worker.js');
+          ocrWorker.onmessage = (e) => {
+            const msg = e.data || {};
+            if (msg.type === 'progress' && ocrActiveJob && ocrActiveJob.onProgress) {
+              ocrActiveJob.onProgress(msg.pct || 0, msg.label || '');
+            } else if (msg.type === 'result' && ocrActiveJob && ocrActiveJob.id === msg.id) {
+              const job = ocrActiveJob;
+              ocrActiveJob = null;
+              job.resolve(msg.text || '');
+            } else if (msg.type === 'ready' && ocrActiveJob && ocrActiveJob.kind === 'warmup') {
+              const job = ocrActiveJob;
+              ocrActiveJob = null;
+              job.resolve(true);
+            } else if (msg.type === 'error' && ocrActiveJob && (!msg.id || ocrActiveJob.id === msg.id)) {
+              const job = ocrActiveJob;
+              ocrActiveJob = null;
+              job.reject(new Error(msg.error || '本機辨識失敗'));
+            }
+          };
+          ocrWorker.onerror = (err) => {
+            if (ocrActiveJob) {
+              const job = ocrActiveJob;
+              ocrActiveJob = null;
+              job.reject(new Error((err && err.message) || '離線辨識核心載入失敗'));
+            }
+          };
+        }
+        return ocrWorker;
+      }
+
+      function runOfflineImageOCR(pngBuffer, onProgress) {
+        return new Promise((resolve, reject) => {
+          try {
+            const w = getOcrWorker();
+            const id = ++ocrJobSeq;
+            ocrActiveJob = { id, kind: 'recognize', resolve, reject, onProgress };
+            w.postMessage({ type: 'recognize', id, imageBuffer: pngBuffer }, [pngBuffer]);
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      function warmupOfflineOCR(onProgress) {
+        return new Promise((resolve, reject) => {
+          try {
+            const w = getOcrWorker();
+            const id = ++ocrJobSeq;
+            ocrActiveJob = { id, kind: 'warmup', resolve, reject, onProgress };
+            w.postMessage({ type: 'warmup', id });
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      async function checkOcrModelCached() {
+        try {
+          if (typeof caches === 'undefined') return false;
+          const cache = await caches.open('pocket-ledger-ocr-v1');
+          const keys = await cache.keys();
+          return keys.length >= 3;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function detectWalletFromCanvas(img) {
+        const w = 120;
+        const h = Math.max(120, Math.round(120 * (img.naturalHeight || img.height) / Math.max(1, img.naturalWidth || img.width)));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, w, h);
+        const data = ctx.getImageData(0, 0, w, h).data;
+        const total = w * h;
+        const topLimit = Math.floor(h * 0.35) * w;
+
+        let paymeFull = 0, paymeTop = 0;
+        let alipayFull = 0, alipayTop = 0;
+        let wechatFull = 0;
+        let taobaoFull = 0, taobaoTop = 0;
+        let octopusFull = 0, octopusTop = 0;
+        let lumSum = 0;
+
+        for (let idx = 0; idx < total; idx++) {
+          const i = idx * 4;
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          lumSum += 0.299 * r + 0.587 * g + 0.114 * b;
+          const inTop = idx < topLimit;
+
+          if (r > 165 && g < 60 && b < 60 && (r - Math.max(g, b)) > 105) {
+            paymeFull++;
+            if (inTop) paymeTop++;
+          } else if (b > 170 && r < 85 && g >= 75 && (b - r) > 85) {
+            alipayFull++;
+            if (inTop) alipayTop++;
+          } else if (g > 145 && r < 75 && b < 130 && (g - r) > 75 && (g - b) > 25) {
+            wechatFull++;
+          } else if (r > 215 && g >= 45 && g <= 115 && b < 55) {
+            taobaoFull++;
+            if (inTop) taobaoTop++;
+          } else if (r > 200 && g >= 110 && g <= 178 && b < 75) {
+            octopusFull++;
+            if (inTop) octopusTop++;
+          }
+        }
+
+        const rPaymeFull = paymeFull / total;
+        const rPaymeTop = paymeTop / Math.max(1, topLimit);
+        const rAlipayFull = alipayFull / total;
+        const rAlipayTop = alipayTop / Math.max(1, topLimit);
+        const rWechatFull = wechatFull / total;
+        const rTaobaoFull = taobaoFull / total;
+        const rTaobaoTop = taobaoTop / Math.max(1, topLimit);
+        const rOctopusFull = octopusFull / total;
+        const rOctopusTop = octopusTop / Math.max(1, topLimit);
+        const avgLum = lumSum / total;
+
+        const isWhiteOnRed = rPaymeFull >= 0.30;
+        const isDarkBg = !isWhiteOnRed && avgLum < 95;
+
+        if (rPaymeFull >= 0.30 || rPaymeTop >= 0.50) {
+          return { walletId: 'payme', currency: 'HKD', label: 'PayMe 鮮紅介面', isWhiteOnRed, isDarkBg };
+        }
+        if (rAlipayTop >= 0.12 || rAlipayFull >= 0.08) {
+          return { walletId: 'alipayhk', currency: 'HKD', label: 'AlipayHK 藍色介面', isWhiteOnRed: false, isDarkBg };
+        }
+        if (rWechatFull >= 0.01 && rPaymeFull < 0.10) {
+          return { walletId: 'wechat', currency: 'CNY', label: '微信支付綠色介面', isWhiteOnRed: false, isDarkBg };
+        }
+        if (rTaobaoTop >= 0.12 || rTaobaoFull >= 0.08) {
+          return { walletId: 'taobao', currency: 'CNY', label: '淘寶橙紅介面', isWhiteOnRed: false, isDarkBg };
+        }
+        if (rOctopusTop >= 0.12 || rOctopusFull >= 0.08) {
+          return { walletId: 'octopus', currency: 'HKD', label: '八達通橙色介面', isWhiteOnRed: false, isDarkBg };
+        }
+        return { walletId: null, currency: 'HKD', label: '', isWhiteOnRed: false, isDarkBg };
+      }
+
+      function makeMemoryThumbnail(img) {
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        const scale = Math.min(1, 460 / Math.max(1, iw));
+        const cw = Math.max(1, Math.round(iw * scale));
+        const ch = Math.max(1, Math.round(ih * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, cw, ch);
+        return canvas.toDataURL('image/jpeg', 0.72);
+      }
+
+      function preprocessImageToPngBuffer(img, colorHint) {
+        return new Promise((resolve, reject) => {
+          const iw = img.naturalWidth || img.width;
+          const ih = img.naturalHeight || img.height;
+          // Crop top 7.5% status bar (clock, 5G, battery number)
+          const cropY = Math.round(ih * 0.075);
+          const cropH = Math.max(1, ih - cropY);
+          const scale = Math.min(1, 1080 / Math.max(1, iw));
+          const cw = Math.max(1, Math.round(iw * scale));
+          const ch = Math.max(1, Math.round(cropH * scale));
+
+          const canvas = document.createElement('canvas');
+          canvas.width = cw;
+          canvas.height = ch;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(img, 0, cropY, iw, cropH, 0, 0, cw, ch);
+
+          const imgData = ctx.getImageData(0, 0, cw, ch);
+          const d = imgData.data;
+          const whiteOnRed = !!(colorHint && colorHint.isWhiteOnRed);
+          const darkBg = !!(colorHint && colorHint.isDarkBg);
+
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            let v;
+            if (whiteOnRed) {
+              // Extract crisp white text from solid PayMe red screen (also eliminates colored photo noise!)
+              const minC = Math.min(r, g, b);
+              v = Math.max(0, Math.min(255, Math.round(255 - (minC - 70) * 1.8)));
+            } else if (darkBg) {
+              const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+              v = Math.max(0, Math.min(255, Math.round((255 - lum - 15) * 1.15)));
+            } else {
+              const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+              v = Math.max(0, Math.min(255, Math.round((lum - 18) * 1.14)));
+            }
+            d[i] = d[i + 1] = d[i + 2] = v;
+            d[i + 3] = 255;
+          }
+          ctx.putImageData(imgData, 0, 0);
+
+          canvas.toBlob((blob) => {
+            if (!blob) return reject(new Error('圖片前處理失敗'));
+            blob.arrayBuffer().then(resolve).catch(reject);
+          }, 'image/png');
+        });
+      }
+
+      function loadImageFromBlob(blob) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(blob);
+          const img = new Image();
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            resolve(img);
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error('無法讀取這張圖片'));
+          };
+          img.src = url;
+        });
+      }
+
+      async function processScreenshotImageFile(fileOrBlob) {
+        if (!fileOrBlob) return;
+        let previewUrl = '';
+        let colorHint = null;
+        let skipped = false;
+        const myRunToken = ++ocrJobSeq;
+
+        try {
+          const img = await loadImageFromBlob(fileOrBlob);
+          colorHint = detectWalletFromCanvas(img);
+          previewUrl = makeMemoryThumbnail(img);
+
+          const detectedWalletName = colorHint.walletId ? getWallet(colorHint.walletId).name : '';
+          openModal(`
+            <div class="modal-head">
+              <h2>⚡ 本機離線辨識截圖中...</h2>
+              <button class="icon-btn" type="button" id="ocr-cancel-btn">✕</button>
+            </div>
+            <div class="snap-preview-box" style="cursor:default;">
+              <img src="${previewUrl}" alt="付款截圖預覽" />
+              <div class="snap-preview-bar">
+                <span>${detectedWalletName ? `🎨 顏色已秒認：${escapeHtml(detectedWalletName)}` : '🎨 已載入截圖（本機處理中）'}</span>
+                <span>🔒 零上傳</span>
+              </div>
+            </div>
+            <div class="ocr-progress-box">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div class="buddy-frame" style="width:52px;height:46px;flex-shrink:0;">
+                  <img src="./buddy.gif" alt="${escapeHtml(state.buddyName || '得意仔')}" />
+                </div>
+                <div style="flex:1;min-width:0;">
+                  <div id="ocr-prog-label" style="font-size:12.5px;font-weight:800;color:var(--ink);">正在強化截圖清晰度...</div>
+                  <div class="progress-track" style="margin-top:6px;">
+                    <div id="ocr-prog-fill" class="progress-fill" style="width:10%;background:var(--poke-blue);"></div>
+                  </div>
+                </div>
+              </div>
+              <button id="ocr-skip-manual-btn" class="btn btn-secondary btn-sm btn-block" type="button">
+                不等讀字，直接望住上方截圖填銀碼 →
+              </button>
+            </div>
+          `);
+
+          const openManualFallback = (noteMsg) => {
+            if (skipped) return;
+            skipped = true;
+            ocrActiveJob = null;
+            autoSaveFromScreenshot('', {
+              previewUrl,
+              colorHint,
+              allowEmptyAmount: true,
+              ocrNote: noteMsg || '望圖快填模式（已自動辨認支付工具）'
+            });
+          };
+
+          const cancelBtn = document.getElementById('ocr-cancel-btn');
+          if (cancelBtn) cancelBtn.addEventListener('click', () => { skipped = true; ocrActiveJob = null; previewUrl = ''; closeModal(); });
+          const skipBtn = document.getElementById('ocr-skip-manual-btn');
+          if (skipBtn) skipBtn.addEventListener('click', () => openManualFallback('已切換至望圖快填模式'));
+
+          const pngBuffer = await preprocessImageToPngBuffer(img, colorHint);
+          if (skipped) return;
+
+          const text = await runOfflineImageOCR(pngBuffer, (pct, label) => {
+            if (skipped) return;
+            const fill = document.getElementById('ocr-prog-fill');
+            const lbl = document.getElementById('ocr-prog-label');
+            if (fill) fill.style.width = `${Math.max(8, Math.min(100, pct))}%`;
+            if (lbl && label) lbl.textContent = label;
+          });
+
+          if (skipped) return;
+          autoSaveFromScreenshot(text, {
+            previewUrl,
+            colorHint,
+            allowEmptyAmount: true
+          });
+        } catch (err) {
+          if (skipped) return;
+          if (previewUrl) {
+            autoSaveFromScreenshot('', {
+              previewUrl,
+              colorHint,
+              allowEmptyAmount: true,
+              ocrNote: `離線讀字未完成（${err && err.message ? err.message : '請先連線一次快取模型'}），你可以直接望住上方截圖填寫！`
+            });
+          } else {
+            showToast((err && err.message) || '無法處理圖片，請再試一次');
+          }
+        }
+      }
+
+      function autoSaveFromScreenshot(rawText, opts = {}) {
+        const previewUrl = opts.previewUrl || '';
+        const colorHint = opts.colorHint || null;
+        const allowEmptyAmount = !!opts.allowEmptyAmount;
+        const ocrNote = opts.ocrNote || '';
+
+        const parsed = parseScreenshotReceipt(rawText, { colorHint, allowEmptyAmount });
+        if (!parsed || (!allowEmptyAmount && (!parsed.amount || parsed.amount <= 0))) {
+          ui.tab = 'settings';
+          ui.settingsSubTab = 'tools';
           ui.hubSubTab = 'smart';
           ui.parsedQueue = [];
           render();
@@ -3597,9 +4022,11 @@
         let curWalletId = parsed.walletId || 'payme';
         let curCurrency = parsed.currency || getWallet(curWalletId).currency || 'HKD';
         let curCat = parsed.categoryId || guessCategory(parsed.merchant || '', curType);
-        let curAmt = Number(parsed.amount);
+        let curAmt = (parsed.amount !== '' && Number(parsed.amount) > 0) ? Number(parsed.amount) : '';
         let curMerchant = parsed.merchant || '';
         const curDate = parsed.date || todayStr();
+        let previewExpanded = false;
+        const recentMerchants = getRecentMerchants(6);
 
         const renderConfirm = () => {
           const w = getWallet(curWalletId);
@@ -3609,15 +4036,31 @@
           openModal(`
             <div style="background:linear-gradient(135deg,#2A75BB,#1D4ED8);color:#fff;margin:-18px -18px 0;padding:13px 18px;border-bottom:3px solid var(--outline);display:flex;align-items:center;justify-content:space-between;gap:10px;">
               <div>
-                <div style="font-size:11px;font-weight:800;color:#FFCB05;">⚡ 截圖已離線分析 · 確認無誤點一下即入帳</div>
+                <div style="font-size:11px;font-weight:800;color:#FFCB05;">⚡ ${parsed.walletSource ? escapeHtml(parsed.walletSource) : '截圖已本機離線分析'} · 確認無誤即入帳</div>
                 <h2 style="margin:2px 0 0;font-size:17px;font-weight:900;color:#fff;">確認支付工具與金額</h2>
               </div>
               <span class="wallet-badge" style="background:${escapeHtml(w.color)}">${escapeHtml(w.short)}</span>
             </div>
 
+            ${previewUrl ? `
+              <div class="snap-preview-box ${previewExpanded ? 'expanded' : ''}" id="ocr-preview-toggle" title="點此放大／縮小截圖">
+                <img src="${previewUrl}" alt="付款截圖預覽" />
+                <div class="snap-preview-bar">
+                  <span>🔍 ${previewExpanded ? '點一下縮小截圖' : '點一下放大核對細節'}</span>
+                  <span>入帳後自動清走圖片</span>
+                </div>
+              </div>
+            ` : ''}
+
+            ${ocrNote ? `
+              <div style="padding:8px 11px;border-radius:10px;background:var(--primary-soft);border:2px solid var(--poke-blue);font-size:12px;font-weight:800;color:var(--ink);">
+                💡 ${escapeHtml(ocrNote)}
+              </div>
+            ` : ''}
+
             ${!parsed.walletConfident ? `
               <div style="padding:8px 11px;border-radius:10px;background:#FEF08A;border:2px solid #182032;font-size:12px;font-weight:800;color:#182032;">
-                ⚠️ 截圖畫面未顯示 App 名稱，請點選下方正確的支付工具：
+                ⚠️ 截圖未偵測到明確 App 顏色或字樣，請點選下方正確的支付工具：
               </div>
             ` : ''}
 
@@ -3643,7 +4086,7 @@
               <div class="form-grid-2">
                 <div class="field">
                   <label>金額</label>
-                  <input class="input num" style="font-size:19px;font-weight:900;" name="amount" type="number" step="0.01" min="0.01" required value="${curAmt}" />
+                  <input class="input num" style="font-size:19px;font-weight:900;" name="amount" type="number" step="0.01" min="0.01" required placeholder="輸入銀碼" value="${curAmt}" ${curAmt === '' ? 'autofocus' : ''} />
                 </div>
                 <div class="field">
                   <label>幣種</label>
@@ -3653,8 +4096,13 @@
                 </div>
               </div>
               <div class="field">
-                <label>收款方 / 商戶（可微調去除亂碼）</label>
-                <input class="input" name="merchant" type="text" value="${escapeHtml(curMerchant)}" placeholder="輸入商戶或收款人名稱" />
+                <label>收款方 / 商戶（可點下方常用標籤一秒填入）</label>
+                <input id="ocr-merchant-input" class="input" name="merchant" type="text" value="${escapeHtml(curMerchant)}" placeholder="輸入商戶或收款人名稱" />
+                ${recentMerchants.length > 0 ? `
+                  <div class="scroll-row" id="ocr-recent-merchants" style="margin-top:4px;">
+                    ${recentMerchants.map(m => `<button type="button" class="chip" style="padding:4px 9px;font-size:11.5px;" data-quick-merchant="${escapeHtml(m)}">${escapeHtml(m)}</button>`).join('')}
+                  </div>
+                ` : ''}
               </div>
               ${curType !== 'transfer' ? `
                 <div class="field">
@@ -3668,10 +4116,12 @@
                   </div>
                 </div>
               ` : ''}
-              <details style="font-size:11px;color:var(--ink-muted);">
-                <summary style="cursor:pointer;font-weight:700;">查看截圖原始辨識文字</summary>
-                <pre style="white-space:pre-wrap;word-break:break-all;margin:6px 0 0;padding:8px;border-radius:8px;background:var(--surface-muted);font-family:inherit;font-size:11px;">${escapeHtml(parsed.rawText || rawText)}</pre>
-              </details>
+              ${(parsed.rawText || rawText) ? `
+                <details style="font-size:11px;color:var(--ink-muted);">
+                  <summary style="cursor:pointer;font-weight:700;">查看本機 OCR 原始辨識文字</summary>
+                  <pre style="white-space:pre-wrap;word-break:break-all;margin:6px 0 0;padding:8px;border-radius:8px;background:var(--surface-muted);font-family:inherit;font-size:11px;">${escapeHtml(parsed.rawText || rawText)}</pre>
+                </details>
+              ` : ''}
               <div style="display:flex;gap:8px;margin-top:2px;">
                 <button class="btn btn-secondary" type="button" onclick="window.__app.closeModal()">取消</button>
                 <button class="btn btn-primary" style="flex:1;" type="submit">⚡ 確認入帳</button>
@@ -3682,11 +4132,20 @@
           const syncInputs = () => {
             const f = document.getElementById('ocr-confirm-form');
             if (f) {
-              curAmt = parseFloat(f.amount.value) || curAmt;
+              curAmt = f.amount.value !== '' ? (parseFloat(f.amount.value) || '') : '';
               curCurrency = f.currency.value || curCurrency;
               curMerchant = f.merchant.value;
             }
           };
+
+          const previewToggle = document.getElementById('ocr-preview-toggle');
+          if (previewToggle) {
+            previewToggle.addEventListener('click', () => {
+              syncInputs();
+              previewExpanded = !previewExpanded;
+              renderConfirm();
+            });
+          }
 
           document.querySelectorAll('#ocr-wallet-row [data-ocr-wallet]').forEach(b => {
             b.addEventListener('click', () => {
@@ -3704,6 +4163,17 @@
             b.addEventListener('click', () => {
               curCat = b.dataset.ocrCat;
               document.querySelectorAll('#ocr-cat-grid [data-ocr-cat]').forEach(x => x.classList.toggle('active', x.dataset.ocrCat === curCat));
+            });
+          });
+          document.querySelectorAll('#ocr-recent-merchants [data-quick-merchant]').forEach(b => {
+            b.addEventListener('click', () => {
+              const merInp = document.getElementById('ocr-merchant-input');
+              const val = b.dataset.quickMerchant;
+              curMerchant = val;
+              if (merInp) merInp.value = val;
+              curCat = guessCategory(val, curType);
+              document.querySelectorAll('#ocr-cat-grid [data-ocr-cat]').forEach(x => x.classList.toggle('active', x.dataset.ocrCat === curCat));
+              playSfx('tap');
             });
           });
 
@@ -3727,10 +4197,10 @@
               categoryId: curType === 'transfer' ? 'other_exp' : curCat,
               merchant: mer,
               tags: ['截圖記帳'],
-              note: '截圖離線辨識'
+              note: previewUrl ? '截圖圖片離線辨識' : '截圖離線辨識'
             };
             state.transactions.unshift(record);
-            state.lastClipboardRaw = String(rawText || '').trim();
+            if (rawText) state.lastClipboardRaw = String(rawText).trim();
             ui.month = record.date.slice(0, 7);
             ui.tab = 'overview';
             saveState();
@@ -3748,52 +4218,127 @@
       }
 
       async function readClipboardAndAutoSave() {
+        // 1. Try reading image OR text from Clipboard API
+        try {
+          if (navigator.clipboard && navigator.clipboard.read) {
+            const items = await navigator.clipboard.read();
+            for (const item of items) {
+              const imgType = (item.types || []).find(t => t.startsWith('image/'));
+              if (imgType) {
+                const blob = await item.getType(imgType);
+                if (blob && blob.size > 0) {
+                  processScreenshotImageFile(blob);
+                  return;
+                }
+              }
+            }
+            for (const item of items) {
+              if ((item.types || []).includes('text/plain')) {
+                const blob = await item.getType('text/plain');
+                const txt = (await blob.text()).trim();
+                if (txt) {
+                  if (state.lastClipboardRaw && state.lastClipboardRaw === txt) {
+                    if (!confirm('這張截圖剛才已經入帳過，確定要重複記多一次嗎？')) return;
+                  }
+                  autoSaveFromScreenshot(txt);
+                  return;
+                }
+              }
+            }
+          }
+        } catch (err) {
+          // Fall through to readText / paste box
+        }
+
+        // 2. Fallback to readText
         try {
           if (navigator.clipboard && navigator.clipboard.readText) {
             const clip = await navigator.clipboard.readText();
             const trimmed = String(clip || '').trim();
-            if (!trimmed) {
-              showToast('剪貼簿是空的，請先機背點兩下截圖付款畫面');
-              openQuickClipboardModal();
+            if (trimmed) {
+              if (state.lastClipboardRaw && state.lastClipboardRaw === trimmed) {
+                if (!confirm('這張截圖剛才已經入帳過，確定要重複記多一次嗎？')) return;
+              }
+              autoSaveFromScreenshot(trimmed);
               return;
             }
-            if (state.lastClipboardRaw && state.lastClipboardRaw === trimmed) {
-              if (!confirm('這張截圖剛才已經入帳過，確定要重複記多一次嗎？')) return;
-            }
-            autoSaveFromScreenshot(trimmed);
-            return;
           }
         } catch (err) {
-          // iOS Safari/PWA may decline clipboard.readText or user tapped cancel; fall back to instant paste box
+          // Safari/PWA declined or empty; open unified Screenshot Hub
         }
-        openQuickClipboardModal();
+        openScreenshotHubModal();
       }
 
-      function openQuickClipboardModal() {
+      async function openScreenshotHubModal() {
+        const cached = await checkOcrModelCached();
         openModal(`
           <div class="modal-head">
-            <h2>⚡ 貼上截圖文字立即分析</h2>
+            <h2>⚡ 截圖自動記帳（100% 本機）</h2>
             <button class="icon-btn" type="button" onclick="window.__app.closeModal()">✕</button>
           </div>
-          <p class="card-subtitle" style="margin:0;">點下方輸入框按「貼上」，本機一貼上就會自動分析並跳出確認卡（不經 Safari）。</p>
-          <textarea id="quick-clip-ta" class="textarea" placeholder="點一下這裡並按「貼上」..." autofocus></textarea>
-          <div style="display:flex;gap:8px;">
-            <button class="btn btn-secondary" type="button" onclick="window.__app.closeModal()">取消</button>
-            <button id="quick-clip-go" class="btn btn-primary" style="flex:1;" type="button">⚡ 立即分析</button>
+
+          <label class="btn btn-primary btn-block" style="cursor:pointer;padding:14px 16px;font-size:15px;border-radius:16px;">
+            📷 從相簿選擇付款截圖（自動辨識）
+            <input id="hub-img-file-input" type="file" accept="image/*" style="display:none;" />
+          </label>
+
+          <button id="hub-read-clip-btn" class="btn btn-secondary btn-block" type="button">
+            📋 讀取剪貼簿（截圖圖片或捷徑文字）
+          </button>
+
+          <div class="snap-drop-zone">
+            <div style="font-size:12px;font-weight:800;color:var(--ink);">或者直接點下方貼上截圖／付款文字</div>
+            <textarea id="quick-clip-ta" class="textarea" style="min-height:66px;background:var(--surface);" placeholder="點一下這裡按「貼上」（支援直接貼圖片或文字）..."></textarea>
+            <button id="quick-clip-go" class="btn btn-secondary btn-sm btn-block" type="button">分析上方貼上的文字</button>
+          </div>
+
+          <div class="info-box" style="font-size:11.5px;display:flex;flex-direction:column;gap:4px;">
+            <div>🔒 <strong>零上傳保證：</strong>截圖只喺手機記憶體辨認顏色同文字，入帳後即時清空。</div>
+            <div>🧠 <strong>離線辨字模型：</strong>${cached ? '<span style="color:var(--income);font-weight:800;">已快取於本機，完全離線可用 ✓</span>' : '首次圖片辨字會自動快取約 6.4 MB 模型（之後永久離線）。'}</div>
           </div>
         `);
+
+        const fileInput = document.getElementById('hub-img-file-input');
+        if (fileInput) {
+          fileInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (file) processScreenshotImageFile(file);
+          });
+        }
+
+        const clipBtn = document.getElementById('hub-read-clip-btn');
+        if (clipBtn) {
+          clipBtn.addEventListener('click', () => readClipboardAndAutoSave());
+        }
+
         const ta = document.getElementById('quick-clip-ta');
-        const run = (val) => {
+        const runText = (val) => {
           const trimmed = String(val || '').trim();
-          if (!trimmed) return showToast('請先貼上截圖文字');
+          if (!trimmed) return showToast('請先揀選截圖或貼上文字');
           autoSaveFromScreenshot(trimmed);
         };
         if (ta) {
-          ta.addEventListener('paste', () => {
-            setTimeout(() => run(ta.value), 60);
+          ta.addEventListener('paste', (e) => {
+            const items = (e.clipboardData && e.clipboardData.items) || [];
+            for (const item of items) {
+              if (item.type && item.type.startsWith('image/')) {
+                const file = item.getAsFile();
+                if (file) {
+                  e.preventDefault();
+                  processScreenshotImageFile(file);
+                  return;
+                }
+              }
+            }
+            setTimeout(() => runText(ta.value), 60);
           });
         }
-        document.getElementById('quick-clip-go').addEventListener('click', () => run(ta ? ta.value : ''));
+        const goBtn = document.getElementById('quick-clip-go');
+        if (goBtn) goBtn.addEventListener('click', () => runText(ta ? ta.value : ''));
+      }
+
+      function openQuickClipboardModal() {
+        openScreenshotHubModal();
       }
 
       function openRatesModal() {
@@ -4031,7 +4576,7 @@
           const act = btn.dataset.navAction;
           playSfx('tap');
           if (act === 'clipboard-autosave') {
-            readClipboardAndAutoSave();
+            openScreenshotHubModal();
           } else if (act === 'open-add') {
             const defaultType = (ui.tab === 'overview' && ['expense', 'income', 'transfer'].includes(ui.typeFilter))
               ? ui.typeFilter
@@ -4080,6 +4625,20 @@
               if (state.soundEnabled) playSfx('tap');
               render();
               showToast(state.soundEnabled ? '🔊 已開啟 8-bit 復古音效' : '🔇 已靜音');
+            }
+            else if (act === 'warmup-ocr') {
+              const btn = document.getElementById('warmup-ocr-btn');
+              if (btn) { btn.disabled = true; btn.textContent = '快取中...'; }
+              warmupOfflineOCR((pct) => {
+                if (btn) btn.textContent = `${pct}%`;
+              }).then(() => {
+                if (btn) { btn.disabled = false; btn.textContent = '已快取 ✓'; btn.className = 'btn btn-primary btn-sm'; }
+                playSfx('income');
+                showToast('🧠 離線圖片辨識模型已快取於本機，以後斷網都用到！');
+              }).catch((err) => {
+                if (btn) { btn.disabled = false; btn.textContent = '重試快取'; }
+                showToast((err && err.message) || '快取失敗，請確保目前有網絡連線');
+              });
             }
             else if (act === 'open-add-expense') openTxModal({ type: 'expense', date: todayStr(), amount: '', currency: 'HKD', walletId: 'alipayhk', categoryId: 'food' });
             else if (act === 'open-add-current') {
@@ -4541,7 +5100,7 @@
         });
       }
 
-      window.__app = { closeModal, parseBatchPaymentText, parseScreenshotReceipt, parseImportedCSV, autoSaveFromScreenshot, computeBadges, getBuddyMessage };
+      window.__app = { closeModal, parseBatchPaymentText, parseScreenshotReceipt, parseImportedCSV, autoSaveFromScreenshot, computeBadges, getBuddyMessage, openScreenshotHubModal, detectWalletFromCanvas, getRecentMerchants };
 
       applyTheme();
       applySoundIcon();

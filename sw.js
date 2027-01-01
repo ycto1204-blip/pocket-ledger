@@ -1,7 +1,9 @@
-const CACHE_NAME = 'pocket-ledger-hk-v6';
+const CACHE_NAME = 'pocket-ledger-hk-v7';
+const OCR_CACHE_NAME = 'pocket-ledger-ocr-v1';
 const ASSETS = [
   './',
   './index.html',
+  './ocr-worker.js',
   './buddy.gif',
   './manifest.webmanifest',
   './apple-touch-icon.png',
@@ -20,7 +22,11 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(
+        keys
+          .filter((k) => k !== CACHE_NAME && k !== OCR_CACHE_NAME)
+          .map((k) => caches.delete(k))
+      )
     )
   );
   self.clients.claim();
@@ -31,6 +37,24 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+
+  // On-demand permanent offline cache for self-hosted OCR engine & language packs (~6.4 MB)
+  if (url.pathname.includes('/ocr/')) {
+    event.respondWith(
+      caches.open(OCR_CACHE_NAME).then((cache) =>
+        cache.match(event.request, { ignoreSearch: true }).then((cached) => {
+          if (cached) return cached;
+          return fetch(event.request).then((response) => {
+            if (response && response.status === 200) {
+              cache.put(event.request, response.clone());
+            }
+            return response;
+          });
+        })
+      )
+    );
+    return;
+  }
 
   // Network-first for HTML navigation so installed iPhones pick up updates cleanly while staying 100% offline-capable
   if (event.request.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')) {
@@ -48,7 +72,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for static icons & manifest
+  // Cache-first for static icons, buddy.gif, ocr-worker.js & manifest
   event.respondWith(
     caches.match(event.request, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
