@@ -1297,6 +1297,252 @@
       border: 2px solid var(--border);
     }
 
+    /* Roaming Finance Ambassador Overlay */
+    #roaming-pet-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 48;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .roaming-pet {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 82px;
+      height: 92px;
+      pointer-events: auto;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      will-change: left, top, transform;
+    }
+    .roaming-pet.dragging {
+      cursor: grabbing;
+      z-index: 55;
+    }
+    .roaming-pet-body {
+      position: relative;
+      width: 78px;
+      height: 82px;
+      display: grid;
+      place-items: center;
+      transform-origin: center bottom;
+      transition: transform 0.16s ease;
+    }
+    .roaming-pet-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      -webkit-user-drag: none;
+      filter: drop-shadow(0 3px 3px rgba(24, 32, 50, 0.22));
+      transition: transform 0.18s ease;
+    }
+    .roaming-pet.framed .roaming-pet-img {
+      width: 68px;
+      height: 62px;
+      object-fit: cover;
+      border-radius: 16px;
+      border: 2.5px solid var(--outline);
+      background: #FFFDF5;
+      box-shadow: 0 3px 0 var(--outline);
+    }
+    .roaming-pet.facing-left .roaming-pet-img {
+      transform: scaleX(-1);
+    }
+    .roaming-pet-shadow {
+      width: 48px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(24, 32, 50, 0.22);
+      margin-top: -5px;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+      pointer-events: none;
+    }
+    .roaming-pet.dragging .roaming-pet-shadow {
+      transform: scale(0.55);
+      opacity: 0.12;
+    }
+    .roaming-pet.walking .roaming-pet-body {
+      animation: petWalk 0.42s ease-in-out infinite;
+    }
+    .roaming-pet.act-hop .roaming-pet-body {
+      animation: petHop 0.55s ease;
+    }
+    .roaming-pet.act-wiggle .roaming-pet-body {
+      animation: petWiggle 0.65s ease-in-out;
+    }
+    .roaming-pet.act-spin .roaming-pet-body {
+      animation: petSpin 0.68s ease-in-out;
+    }
+    .roaming-pet.act-sleep .roaming-pet-body {
+      animation: petSleep 2.4s ease-in-out infinite;
+    }
+    .roaming-pet.dragging .roaming-pet-body {
+      animation: petDrag 0.5s ease-in-out infinite alternate;
+    }
+    .roaming-pet.act-land .roaming-pet-body {
+      animation: petLand 0.36s ease-out;
+    }
+
+    @keyframes petWalk {
+      0%, 100% { transform: translateY(0) rotate(-3deg); }
+      50% { transform: translateY(-7px) rotate(3deg); }
+    }
+    @keyframes petHop {
+      0% { transform: translateY(0) scale(1, 1); }
+      25% { transform: translateY(2px) scale(1.08, 0.9); }
+      55% { transform: translateY(-20px) scale(0.95, 1.07); }
+      82% { transform: translateY(2px) scale(1.06, 0.93); }
+      100% { transform: translateY(0) scale(1, 1); }
+    }
+    @keyframes petWiggle {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-10deg) scale(1.05); }
+      45% { transform: rotate(10deg) scale(1.05); }
+      70% { transform: rotate(-6deg) scale(1.03); }
+    }
+    @keyframes petSpin {
+      0% { transform: translateY(0) rotate(0deg) scale(1); }
+      50% { transform: translateY(-16px) rotate(180deg) scale(1.08); }
+      100% { transform: translateY(0) rotate(360deg) scale(1); }
+    }
+    @keyframes petSleep {
+      0%, 100% { transform: scale(1, 1) translateY(0); }
+      50% { transform: scale(1.04, 0.94) translateY(2px); }
+    }
+    @keyframes petDrag {
+      0% { transform: translateY(-12px) scale(1.1) rotate(-6deg); }
+      100% { transform: translateY(-16px) scale(1.1) rotate(6deg); }
+    }
+    @keyframes petLand {
+      0% { transform: translateY(-10px) scale(0.95, 1.06); }
+      55% { transform: translateY(3px) scale(1.1, 0.88); }
+      100% { transform: translateY(0) scale(1, 1); }
+    }
+
+    .pet-zzz {
+      position: absolute;
+      top: -6px;
+      right: 2px;
+      font-size: 14px;
+      font-weight: 900;
+      color: #2A75BB;
+      text-shadow: 0 1px 0 #FFFFFF;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .roaming-pet.act-sleep .pet-zzz {
+      animation: petZzzFloat 1.8s ease-in-out infinite;
+    }
+    @keyframes petZzzFloat {
+      0% { opacity: 0; transform: translate(0, 6px) scale(0.8); }
+      40% { opacity: 1; }
+      100% { opacity: 0; transform: translate(8px, -14px) scale(1.15); }
+    }
+
+    .pet-bubble {
+      position: absolute;
+      bottom: calc(100% + 4px);
+      left: 50%;
+      transform: translateX(-50%) scale(0.92);
+      min-width: 120px;
+      max-width: 215px;
+      width: max-content;
+      background: #FFFFFF;
+      color: #182032;
+      border: 2.5px solid var(--outline);
+      border-radius: 14px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.38;
+      box-shadow: 0 3px 0 var(--outline);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 60;
+    }
+    [data-theme="dark"] .pet-bubble {
+      background: #0F172A;
+      color: #F8FAFC;
+      border-color: #FFCB05;
+    }
+    .pet-bubble.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+    .pet-bubble.align-left {
+      left: -4px;
+      transform: translateX(0) scale(0.92);
+    }
+    .pet-bubble.align-left.show { transform: translateX(0) scale(1); }
+    .pet-bubble.align-right {
+      left: auto;
+      right: -4px;
+      transform: translateX(0) scale(0.92);
+    }
+    .pet-bubble.align-right.show { transform: translateX(0) scale(1); }
+    .pet-bubble-name {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 900;
+      background: #FFCB05;
+      color: #182032;
+      border: 1.5px solid #182032;
+      border-radius: 999px;
+      padding: 0 6px;
+      margin-bottom: 3px;
+    }
+
+    /* Ambassador Picker Grid (Settings) */
+    .ambassador-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .ambassador-card {
+      border: 2.5px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 10px;
+      background: var(--surface-subtle);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      text-align: center;
+      transition: transform 0.08s, border-color 0.12s;
+    }
+    .ambassador-card:active { transform: translateY(1px); }
+    .ambassador-card.active {
+      border-color: var(--outline);
+      background: #FEF9C3;
+      box-shadow: 0 3px 0 var(--outline);
+    }
+    [data-theme="dark"] .ambassador-card.active {
+      background: rgba(255, 203, 5, 0.18);
+      border-color: #FFCB05;
+    }
+    .ambassador-thumb {
+      width: 72px;
+      height: 72px;
+      display: grid;
+      place-items: center;
+    }
+    .ambassador-thumb img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -1351,6 +1597,9 @@
       </div>
     </nav>
   </div>
+
+  <!-- Roaming Finance Ambassador Overlay -->
+  <div id="roaming-pet-layer" aria-live="polite"></div>
 
   <!-- Reusable Modal -->
   <div id="modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true">
@@ -1444,6 +1693,43 @@
           .replace(/'/g, '&#39;');
       }
 
+      // Extensible Finance Ambassadors Registry (add future cartoons here!)
+      const AMBASSADORS = [
+        {
+          id: 'tiger',
+          defaultName: '風虎仔',
+          title: '疾風招財大使',
+          image: './ambassador-tiger.png',
+          framed: false,
+          dragLines: ['咦～要帶我飛去邊度呀？🌪️', '輕手啲拎我呀，我怕癢㗎～🐾', '乘風起飛！你想擺我去邊個角落？'],
+          landLines: ['呢度風景唔錯！我就企喺度幫你睇數啦～🐾', '安全著陸！風虎仔繼續巡邏你個荷包！✨'],
+          tapLines: [
+            (n) => `呼～${n}乘風報到！今日啲使費記低晒未呀？🌪️`,
+            (n) => `點我做咩呀？${n}幫你吹走亂使錢嘅壞習慣！💨`,
+            (n) => `截圖後按下面「⚡截圖」一鍵貼上，快過陣風咁記完！⚡`,
+            (n) => `荷包要守得穩，${n}會一直喺度陪住你儲大錢！💰`,
+            (n) => `想搬我去第二度？長按住我就可以拎起周圍擺㗎～🐾`,
+            (n) => `全部帳目都鎖實喺你手機入面，${n}幫你把關零外洩！🔒`
+          ]
+        },
+        {
+          id: 'buddy',
+          defaultName: '得意仔',
+          title: '元氣記帳夥伴',
+          image: './buddy.gif',
+          framed: true,
+          dragLines: ['哇～拎起我做咩呀？✨', '帶我去睇下其他位啦！'],
+          landLines: ['企穩啦！得意仔繼續幫你打氣！💪', '新位置好舒服呀～我喺度陪住你！'],
+          tapLines: [
+            (n) => `今日都有乖乖記帳呀？${n}喺度陪住你一齊儲錢！✨`,
+            (n) => `電子支付咁多款，記低一筆就唔怕月尾唔知啲錢去咗邊～`,
+            (n) => `唔洗壓力大，慢慢養成習慣，${n}永遠幫你打氣！💪`,
+            (n) => `間唔中去「設定 → 錢包對帳」核對下餘額，保證零漏記！`,
+            (n) => `所有數簿只存喺你部電話入面，${n}幫你睇實晒唔會外洩！🔒`
+          ]
+        }
+      ];
+
       function createSeedData() {
         const ym = currentMonthStr();
         const prev1 = shiftMonth(ym, -1);
@@ -1460,6 +1746,10 @@
           version: 1,
           theme: 'light',
           buddyName: '得意仔',
+          ambassadorId: 'tiger',
+          ambassadorNames: { tiger: '風虎仔', buddy: '得意仔' },
+          roamingEnabled: true,
+          roamPos: null,
           soundEnabled: true,
           reconcilePerfectCount: 0,
           unlockedBadges: [],
@@ -1545,6 +1835,14 @@
           if (!parsed.recurring) parsed.recurring = [];
           if (!parsed.transactions) parsed.transactions = [];
           if (!parsed.buddyName || typeof parsed.buddyName !== 'string') parsed.buddyName = '得意仔';
+          if (!parsed.ambassadorId || !AMBASSADORS.some(a => a.id === parsed.ambassadorId)) parsed.ambassadorId = 'tiger';
+          if (!parsed.ambassadorNames || typeof parsed.ambassadorNames !== 'object') {
+            parsed.ambassadorNames = { tiger: '風虎仔', buddy: parsed.buddyName || '得意仔' };
+          }
+          if (typeof parsed.roamingEnabled !== 'boolean') parsed.roamingEnabled = true;
+          if (parsed.roamPos && (typeof parsed.roamPos.xPct !== 'number' || typeof parsed.roamPos.yPct !== 'number')) {
+            parsed.roamPos = null;
+          }
           if (typeof parsed.soundEnabled !== 'boolean') parsed.soundEnabled = true;
           if (typeof parsed.reconcilePerfectCount !== 'number') parsed.reconcilePerfectCount = 0;
           if (!Array.isArray(parsed.unlockedBadges)) parsed.unlockedBadges = [];
@@ -2298,6 +2596,19 @@
         return list;
       }
 
+      function getActiveAmbassador() {
+        return AMBASSADORS.find(a => a.id === state.ambassadorId) || AMBASSADORS[0];
+      }
+
+      function getAmbassadorName(id = null) {
+        const targetId = id || state.ambassadorId || 'tiger';
+        const amb = AMBASSADORS.find(a => a.id === targetId) || AMBASSADORS[0];
+        if (state.ambassadorNames && state.ambassadorNames[amb.id]) {
+          return state.ambassadorNames[amb.id];
+        }
+        return amb.defaultName;
+      }
+
       function checkBadgesAndCelebrate() {
         const badges = computeBadges();
         const saved = new Set(state.unlockedBadges || []);
@@ -2306,7 +2617,9 @@
           state.unlockedBadges = badges.filter(b => b.unlocked).map(b => b.id);
           saveState();
           playSfx('badge');
-          ui.buddyNotice = `🏅 恭喜你解鎖咗【${newly[0].name}】徽章！${state.buddyName || '得意仔'}幫你拍晒手掌呀～`;
+          const msg = `🏅 恭喜你解鎖咗【${newly[0].name}】徽章！${getAmbassadorName()}幫你拍晒手掌呀～`;
+          ui.buddyNotice = msg;
+          petSay(msg, 'spin', 5200);
           showToast(`🏅 解鎖新徽章：${newly[0].icon} ${newly[0].name}！`);
           return newly[0];
         }
@@ -2314,77 +2627,380 @@
       }
 
       function setBuddyReaction(kind, detail = {}) {
-        const name = state.buddyName || '得意仔';
+        const name = getAmbassadorName();
+        let msg = '';
+        let act = 'hop';
         if (kind === 'expense') {
           const pool = [
             `記低咗「${detail.merchant || '呢筆支出'}」${detail.amtStr || ''}啦！清清楚楚最安心～`,
-            `搞掂！每記低一筆使費，${name}都覺得你好叻仔呀！`,
+            `搞掂！每記低一筆使費，${name}都覺得你好叻呀！`,
             `收妥單據！${detail.amtStr || ''}已經寫入本機帳本，零漏記！`
           ];
-          ui.buddyNotice = pool[Math.floor(Math.random() * pool.length)];
+          msg = pool[Math.floor(Math.random() * pool.length)];
         } else if (kind === 'income') {
-          ui.buddyNotice = `嘩！入帳 ${detail.amtStr || ''}！荷包即刻回晒血呀～✨`;
+          msg = `嘩！入帳 ${detail.amtStr || ''}！荷包即刻回晒血呀～✨`;
+          act = 'spin';
         } else if (kind === 'transfer') {
-          ui.buddyNotice = `轉帳／增值記低晒！各個電子錢包餘額都對得啱啱好！`;
+          msg = `轉帳／增值記低晒！各個電子錢包餘額都對得啱啱好！`;
+          act = 'wiggle';
         } else if (kind === 'screenshot') {
-          ui.buddyNotice = `⚡ 閃電截圖記帳成功！${detail.amtStr || ''}一秒搞掂，快過十萬伏特！`;
+          msg = `⚡ 閃電截圖記帳成功！${detail.amtStr || ''}一秒搞掂！`;
+          act = 'spin';
         } else if (kind === 'reconcile_perfect') {
-          ui.buddyNotice = `💯 ${detail.wallet || '錢包'} 一蚊都無漏！你真係香港對帳大師！`;
+          msg = `💯 ${detail.wallet || '錢包'} 一蚊都無漏！你真係香港對帳大師！`;
+          act = 'spin';
         } else if (kind === 'reconcile_adjust') {
-          ui.buddyNotice = `幫你校準咗 ${detail.wallet || '錢包'} 餘額啦，以後唔怕漏數～`;
+          msg = `幫你校準咗 ${detail.wallet || '錢包'} 餘額啦，以後唔怕漏數～`;
+          act = 'wiggle';
+        }
+        if (msg) {
+          ui.buddyNotice = msg;
+          petSay(msg, act, 4600);
         }
       }
 
-      const BUDDY_PEP_TALKS = [
-        (n) => `今日都有乖乖記帳呀？${n}喺度陪住你一齊儲錢！✨`,
-        (n) => `電子支付咁多款，記低一筆就唔怕月尾唔知啲錢去咗邊～`,
-        (n) => `買完嘢機背點兩下截圖，再按下面「⚡截圖」，一秒就記完啦！`,
-        (n) => `唔洗壓力大，慢慢養成習慣，${n}永遠幫你打氣！💪`,
-        (n) => `間唔中去「設定 → 錢包對帳」核對下餘額，保證零漏記！`,
-        (n) => `所有數簿只存喺你部電話入面，${n}幫你睇實晒唔會外洩！🔒`
-      ];
-
       function getBuddyMessage(stats, overallBudget) {
-        const name = state.buddyName || '得意仔';
+        const amb = getActiveAmbassador();
+        const name = getAmbassadorName(amb.id);
         if (ui.buddyNotice) return ui.buddyNotice;
-        if (ui.buddyQuoteIdx >= 0) {
-          return BUDDY_PEP_TALKS[ui.buddyQuoteIdx % BUDDY_PEP_TALKS.length](name);
-        }
         const streak = getTrackingStreak();
         if (overallBudget > 0 && stats.expense >= overallBudget) {
-          return `本月預算 HP 紅血啦！${name}陪你一齊忍下手，一齊守住荷包！`;
+          return `本月預算 HP 紅血啦！${name}陪你一齊忍下手，守住荷包！`;
         }
         if (overallBudget > 0 && stats.expense >= overallBudget * 0.8) {
           const pct = Math.round((stats.expense / overallBudget) * 100);
           return `本月預算用咗 ${pct}% 喇～黃燈提醒中，買嘢前記得諗多一秒呀！`;
         }
         if (streak >= 3) {
-          return `連續記帳第 ${streak} 日喇！${name}好為你驕傲，繼續保持呢個節奏！🔥`;
+          return `連續記帳第 ${streak} 日喇！${name}好為你驕傲～🔥`;
         }
         if (stats.net > 0 && stats.expense > 0) {
-          return `本月暫時淨結餘 ${fmtHKD(stats.net)}，理財進度好靚仔呀！繼續加油～✨`;
+          return `本月暫時淨結餘 ${fmtHKD(stats.net)}，理財進度好靚仔呀！✨`;
         }
         const hr = new Date().getHours();
         if (hr < 12) return `早晨呀！食早餐搭車記得隨手記低，${name}陪你展開新一日！☀️`;
-        if (hr < 18) return `午安！晏晝食飯或者買嘢飲，截圖或者按下面＋記帳都好方便～`;
+        if (hr < 18) return `午安！買完嘢截圖一鍵貼上，${name}即刻幫你記低～`;
         return `辛苦晒一日啦！臨瞓前睇睇今日啲使費，${name}陪你輕鬆理財🌙`;
+      }
+
+      // === ROAMING FINANCE AMBASSADOR ENGINE (Walk, Random Actions, Drag & Drop, Tap Dialogue) ===
+      const petRuntime = {
+        el: null,
+        bubbleEl: null,
+        x: 0,
+        y: 0,
+        dragging: false,
+        walkTimer: null,
+        aiTimer: null,
+        bubbleTimer: null,
+        actTimer: null,
+        tapIdx: 0
+      };
+
+      function getPetBounds() {
+        const vw = window.innerWidth || 390;
+        const vh = window.innerHeight || 740;
+        const pw = 82;
+        const ph = 92;
+        return {
+          minX: 8,
+          maxX: Math.max(8, vw - pw - 8),
+          minY: 74,
+          maxY: Math.max(120, vh - ph - 96),
+          vw, vh, pw, ph
+        };
+      }
+
+      function clampPetPos(x, y) {
+        const b = getPetBounds();
+        return {
+          x: Math.max(b.minX, Math.min(b.maxX, x)),
+          y: Math.max(b.minY, Math.min(b.maxY, y))
+        };
+      }
+
+      function updatePetBubbleAlign() {
+        if (!petRuntime.bubbleEl) return;
+        const b = getPetBounds();
+        petRuntime.bubbleEl.classList.remove('align-left', 'align-right');
+        if (petRuntime.x < 95) petRuntime.bubbleEl.classList.add('align-left');
+        else if (petRuntime.x > b.vw - 185) petRuntime.bubbleEl.classList.add('align-right');
+      }
+
+      function setPetCoords(x, y, durationMs = 0) {
+        if (!petRuntime.el) return;
+        const c = clampPetPos(x, y);
+        petRuntime.x = c.x;
+        petRuntime.y = c.y;
+        petRuntime.el.style.transition = durationMs > 0
+          ? `left ${durationMs}ms linear, top ${durationMs}ms linear`
+          : 'none';
+        petRuntime.el.style.left = `${Math.round(c.x)}px`;
+        petRuntime.el.style.top = `${Math.round(c.y)}px`;
+        updatePetBubbleAlign();
+      }
+
+      function clearPetActionClasses() {
+        if (!petRuntime.el) return;
+        petRuntime.el.classList.remove('walking', 'act-hop', 'act-wiggle', 'act-spin', 'act-sleep', 'act-land');
+      }
+
+      function triggerPetAction(act, durationMs = 700) {
+        if (!petRuntime.el || petRuntime.dragging) return;
+        clearTimeout(petRuntime.actTimer);
+        clearPetActionClasses();
+        void petRuntime.el.offsetWidth;
+        if (act === 'sleep') {
+          petRuntime.el.classList.add('act-sleep');
+        } else if (act) {
+          petRuntime.el.classList.add(`act-${act}`);
+          petRuntime.actTimer = setTimeout(() => {
+            if (petRuntime.el) petRuntime.el.classList.remove(`act-${act}`);
+          }, durationMs);
+        }
+      }
+
+      function petSay(message, action = 'hop', durationMs = 4200) {
+        if (!state.roamingEnabled || !petRuntime.el || !petRuntime.bubbleEl) return;
+        const name = getAmbassadorName();
+        petRuntime.bubbleEl.innerHTML = `<span class="pet-bubble-name">${escapeHtml(name)}</span><div>${escapeHtml(message)}</div>`;
+        updatePetBubbleAlign();
+        petRuntime.bubbleEl.classList.add('show');
+        if (action) triggerPetAction(action, 720);
+        clearTimeout(petRuntime.bubbleTimer);
+        petRuntime.bubbleTimer = setTimeout(() => {
+          if (petRuntime.bubbleEl) petRuntime.bubbleEl.classList.remove('show');
+        }, durationMs);
+      }
+
+      function stopPetWalk() {
+        clearTimeout(petRuntime.walkTimer);
+        if (!petRuntime.el) return;
+        // Freeze at current computed position if mid-walk
+        try {
+          const rect = petRuntime.el.getBoundingClientRect();
+          if (rect && (rect.width > 0 || rect.height > 0)) {
+            setPetCoords(rect.left, rect.top, 0);
+          }
+        } catch (e) {}
+        petRuntime.el.classList.remove('walking');
+      }
+
+      function scheduleNextPetAI(delayMs) {
+        clearTimeout(petRuntime.aiTimer);
+        if (!state.roamingEnabled || !petRuntime.el) return;
+        const wait = typeof delayMs === 'number' ? delayMs : (4800 + Math.random() * 4800);
+        petRuntime.aiTimer = setTimeout(() => runPetAIStep(), wait);
+      }
+
+      function isModalOpen() {
+        const mb = document.getElementById('modal-backdrop');
+        return !!(mb && mb.classList.contains('open'));
+      }
+
+      function runPetAIStep() {
+        if (!state.roamingEnabled || !petRuntime.el) return;
+        if (petRuntime.dragging || isModalOpen()) {
+          scheduleNextPetAI(3500);
+          return;
+        }
+        const roll = Math.random();
+        if (roll < 0.48) {
+          // Walk to a random nearby or across-screen spot
+          const b = getPetBounds();
+          const spanX = Math.max(60, b.maxX - b.minX);
+          const spanY = Math.max(80, b.maxY - b.minY);
+          const targetX = b.minX + Math.random() * spanX;
+          // Prefer lower 65% of screen slightly so it feels grounded, while still able to roam anywhere
+          const targetY = b.minY + (0.2 + Math.random() * 0.8) * spanY;
+          const dx = targetX - petRuntime.x;
+          const dy = targetY - petRuntime.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 28) {
+            triggerPetAction('hop', 600);
+            scheduleNextPetAI();
+            return;
+          }
+          clearPetActionClasses();
+          petRuntime.el.classList.toggle('facing-left', dx < 0);
+          petRuntime.el.classList.add('walking');
+          const dur = Math.max(1000, Math.min(4800, Math.round((dist / 78) * 1000)));
+          setPetCoords(targetX, targetY, dur);
+          clearTimeout(petRuntime.walkTimer);
+          petRuntime.walkTimer = setTimeout(() => {
+            if (petRuntime.el) petRuntime.el.classList.remove('walking');
+            scheduleNextPetAI();
+          }, dur + 60);
+        } else if (roll < 0.64) {
+          triggerPetAction('hop', 600);
+          scheduleNextPetAI();
+        } else if (roll < 0.76) {
+          triggerPetAction('spin', 700);
+          scheduleNextPetAI();
+        } else if (roll < 0.88) {
+          // Spontaneous encouragement or contextual budget quote
+          const amb = getActiveAmbassador();
+          const name = getAmbassadorName(amb.id);
+          const stats = getMonthStats(ui.month);
+          const overallBudget = Number((state.budgets && state.budgets.overall) || 0);
+          ui.buddyNotice = '';
+          const msg = Math.random() < 0.55
+            ? getBuddyMessage(stats, overallBudget)
+            : amb.tapLines[Math.floor(Math.random() * amb.tapLines.length)](name);
+          petSay(msg, 'wiggle', 4200);
+          scheduleNextPetAI(6200 + Math.random() * 4000);
+        } else {
+          triggerPetAction('sleep');
+          scheduleNextPetAI(6500 + Math.random() * 4000);
+        }
+      }
+
+      function refreshRoamingPet(greet = false) {
+        const layer = document.getElementById('roaming-pet-layer');
+        if (!layer) return;
+        clearTimeout(petRuntime.aiTimer);
+        clearTimeout(petRuntime.walkTimer);
+        clearTimeout(petRuntime.bubbleTimer);
+        clearTimeout(petRuntime.actTimer);
+
+        if (!state.roamingEnabled) {
+          layer.innerHTML = '';
+          petRuntime.el = null;
+          petRuntime.bubbleEl = null;
+          return;
+        }
+
+        const amb = getActiveAmbassador();
+        const name = getAmbassadorName(amb.id);
+        layer.innerHTML = `
+          <div id="roaming-pet" class="roaming-pet ${amb.framed ? 'framed' : ''}" role="button" tabindex="0" aria-label="財務大使 ${escapeHtml(name)}（輕按對話，長按拖曳移動）">
+            <div id="roaming-pet-bubble" class="pet-bubble"></div>
+            <div class="roaming-pet-body">
+              <span class="pet-zzz" aria-hidden="true">💤</span>
+              <img class="roaming-pet-img" src="${escapeHtml(amb.image)}" alt="${escapeHtml(name)}" draggable="false" />
+            </div>
+            <div class="roaming-pet-shadow" aria-hidden="true"></div>
+          </div>
+        `;
+
+        petRuntime.el = document.getElementById('roaming-pet');
+        petRuntime.bubbleEl = document.getElementById('roaming-pet-bubble');
+
+        const b = getPetBounds();
+        const initX = state.roamPos ? (b.minX + state.roamPos.xPct * (b.maxX - b.minX)) : (b.maxX - 8);
+        const initY = state.roamPos ? (b.minY + state.roamPos.yPct * (b.maxY - b.minY)) : (b.maxY - 10);
+        setPetCoords(initX, initY, 0);
+
+        // Pointer drag + tap interaction (works natively on iPhone touch & desktop mouse)
+        let startClientX = 0, startClientY = 0;
+        let origX = 0, origY = 0;
+        let moved = false;
+        let activePointerId = null;
+
+        petRuntime.el.addEventListener('pointerdown', (e) => {
+          if (e.button && e.button !== 0) return;
+          activePointerId = e.pointerId;
+          stopPetWalk();
+          clearPetActionClasses();
+          startClientX = e.clientX;
+          startClientY = e.clientY;
+          origX = petRuntime.x;
+          origY = petRuntime.y;
+          moved = false;
+          try { petRuntime.el.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+
+        petRuntime.el.addEventListener('pointermove', (e) => {
+          if (activePointerId !== e.pointerId) return;
+          const dx = e.clientX - startClientX;
+          const dy = e.clientY - startClientY;
+          if (!moved && Math.hypot(dx, dy) > 8) {
+            moved = true;
+            petRuntime.dragging = true;
+            clearTimeout(petRuntime.aiTimer);
+            petRuntime.el.classList.add('dragging');
+            const dragLine = amb.dragLines[Math.floor(Math.random() * amb.dragLines.length)];
+            petSay(dragLine, null, 2800);
+          }
+          if (moved) {
+            e.preventDefault();
+            petRuntime.el.classList.toggle('facing-left', dx < -6);
+            setPetCoords(origX + dx, origY + dy, 0);
+          }
+        });
+
+        const finishPointer = (e) => {
+          if (activePointerId !== e.pointerId) return;
+          try { petRuntime.el.releasePointerCapture(e.pointerId); } catch (err) {}
+          activePointerId = null;
+
+          if (moved) {
+            petRuntime.dragging = false;
+            petRuntime.el.classList.remove('dragging');
+            const bounds = getPetBounds();
+            state.roamPos = {
+              xPct: (bounds.maxX > bounds.minX) ? (petRuntime.x - bounds.minX) / (bounds.maxX - bounds.minX) : 0.9,
+              yPct: (bounds.maxY > bounds.minY) ? (petRuntime.y - bounds.minY) / (bounds.maxY - bounds.minY) : 0.9
+            };
+            saveState();
+            playSfx('tap');
+            const landLine = amb.landLines[Math.floor(Math.random() * amb.landLines.length)];
+            petSay(landLine, 'land', 3400);
+            scheduleNextPetAI(5500);
+          } else {
+            // Crisp tap interaction!
+            playSfx('tap');
+            const curAmb = getActiveAmbassador();
+            const curName = getAmbassadorName(curAmb.id);
+            const stats = getMonthStats(ui.month);
+            const overallBudget = Number((state.budgets && state.budgets.overall) || 0);
+            ui.buddyNotice = '';
+            const idx = petRuntime.tapIdx++;
+            const msg = idx % 3 === 2
+              ? getBuddyMessage(stats, overallBudget)
+              : curAmb.tapLines[idx % curAmb.tapLines.length](curName);
+            const acts = ['hop', 'wiggle', 'spin'];
+            petSay(msg, acts[idx % acts.length], 4200);
+            scheduleNextPetAI(6000);
+          }
+        };
+
+        petRuntime.el.addEventListener('pointerup', finishPointer);
+        petRuntime.el.addEventListener('pointercancel', finishPointer);
+
+        if (greet) {
+          setTimeout(() => {
+            petSay(`你好呀！我係財務大使「${name}」，長按可以移動我，輕按同我傾偈～🐾`, 'hop', 4200);
+          }, 350);
+        }
+        scheduleNextPetAI(greet ? 5600 : 3800);
+      }
+
+      if (window.addEventListener) {
+        window.addEventListener('resize', () => {
+          if (petRuntime.el && !petRuntime.dragging) {
+            setPetCoords(petRuntime.x, petRuntime.y, 0);
+          }
+        });
       }
 
       function openBadgesModal() {
         const badges = computeBadges();
         const unlockedCount = badges.filter(b => b.unlocked).length;
         const streak = getTrackingStreak();
+        const amb = getActiveAmbassador();
+        const name = getAmbassadorName(amb.id);
         openModal(`
           <div class="modal-head">
             <h2>🏅 香港理財道館徽章（${unlockedCount}/8）</h2>
             <button class="icon-btn" type="button" onclick="window.__app.closeModal()">✕</button>
           </div>
           <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--surface-subtle);border:2px solid var(--border);">
-            <div class="buddy-frame" style="width:62px;height:56px;flex-shrink:0;">
-              <img src="./buddy.gif" alt="${escapeHtml(state.buddyName || '得意仔')}" />
+            <div class="buddy-frame" style="width:62px;height:62px;flex-shrink:0;padding:4px;">
+              <img src="${escapeHtml(amb.image)}" alt="${escapeHtml(name)}" style="object-fit:contain;" />
             </div>
             <div style="font-size:12.5px;font-weight:700;color:var(--ink);">
-              <div><strong>${escapeHtml(state.buddyName || '得意仔')}</strong>：你已經收集咗 <strong>${unlockedCount} / 8</strong> 枚徽章！</div>
+              <div><strong>${escapeHtml(name)}</strong>：你已經收集咗 <strong>${unlockedCount} / 8</strong> 枚徽章！</div>
               <div style="color:var(--ink-muted);margin-top:3px;">目前連續記帳：${streak} 日 · 累計紀錄：${state.transactions.length} 筆</div>
             </div>
           </div>
@@ -2429,7 +3045,6 @@
         const budgetStatus = overallBudget > 0 && stats.expense >= overallBudget ? 'over' : (budgetPct >= 80 ? 'warn' : '');
         const badges = computeBadges();
         const unlockedCount = badges.filter(b => b.unlocked).length;
-        const buddyMsg = getBuddyMessage(stats, overallBudget);
 
         let filtered = getMonthTransactions(ui.month);
         if (ui.walletFilter !== 'all') {
@@ -2460,33 +3075,19 @@
 
         return `
           <section class="buddy-overview-card">
-            <div class="buddy-row">
-              <button class="buddy-avatar-wrap" type="button" data-action="buddy-tap" title="點一點與${escapeHtml(state.buddyName || '得意仔')}互動">
-                <div class="buddy-frame" id="buddy-frame">
-                  <img src="./buddy.gif" alt="${escapeHtml(state.buddyName || '得意仔')}" />
-                </div>
-                <span class="buddy-name-tag">${escapeHtml(state.buddyName || '得意仔')}</span>
-              </button>
-              <div class="buddy-right">
-                <div class="buddy-bubble" data-action="buddy-tap" role="button" tabindex="0">
-                  ${escapeHtml(buddyMsg)}
-                </div>
-                <div class="buddy-meta-row">
-                  <button class="buddy-pill-btn" type="button" data-action="open-badges">🏅 徽章 ${unlockedCount}/8</button>
-                  <button class="buddy-pill-btn num" type="button" data-action="goto-wallets" title="檢視各錢包與對帳">總資產 ${fmtHKD(netWorth)} ›</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="compact-month-bar">
+            <div class="compact-month-bar" style="padding-top:0;border-top:none;">
               <div class="month-pill">
                 <button type="button" data-action="prev-month" aria-label="上一個月">‹</button>
                 <span class="month-label num">${formatMonthLabel(ui.month)}</span>
                 <button type="button" data-action="next-month" aria-label="下一個月">›</button>
               </div>
-              <button type="button" data-action="open-rates" style="background:#FFCB05;color:#182032;border:2px solid #182032;box-shadow:0 2px 0 #182032;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:800;cursor:pointer;">
-                ¥1 = HK$${state.rates.CNY} ✎
-              </button>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <button class="buddy-pill-btn" type="button" data-action="open-badges">🏅 ${unlockedCount}/8</button>
+                <button class="buddy-pill-btn num" type="button" data-action="goto-wallets" title="檢視各錢包與對帳">總資產 ${fmtHKD(netWorth)} ›</button>
+                <button type="button" data-action="open-rates" style="background:#FFCB05;color:#182032;border:2px solid #182032;box-shadow:0 2px 0 #182032;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;cursor:pointer;">
+                  ¥1=${state.rates.CNY} ✎
+                </button>
+              </div>
             </div>
 
             <div class="compact-metrics">
@@ -3120,22 +3721,42 @@
             <section class="card">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title">夥伴小精靈與趣味設定</h2>
-                  <p class="card-subtitle">無需進化，在明細旁一直陪住你打氣！</p>
+                  <h2 class="card-title">財務大使與畫面漫遊</h2>
+                  <p class="card-subtitle">大使會在 App 上自由走動；長按拖曳換位，輕按互動對話！</p>
                 </div>
                 <button class="btn btn-primary btn-sm" type="button" data-action="open-badges">🏅 徽章 ${unlockedCount}/8</button>
               </div>
-              <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
-                <div class="buddy-frame" style="width:70px;height:62px;flex-shrink:0;">
-                  <img src="./buddy.gif" alt="${escapeHtml(state.buddyName || '得意仔')}" />
+              <div class="ambassador-grid">
+                ${AMBASSADORS.map(amb => {
+                  const isActive = (state.ambassadorId || 'tiger') === amb.id;
+                  const displayName = getAmbassadorName(amb.id);
+                  return `
+                    <button type="button" class="ambassador-card ${isActive ? 'active' : ''}" data-select-ambassador="${escapeHtml(amb.id)}">
+                      <div class="ambassador-thumb">
+                        <img src="${escapeHtml(amb.image)}" alt="${escapeHtml(displayName)}" style="${amb.framed ? 'border-radius:12px;border:2px solid var(--outline);object-fit:cover;width:64px;height:58px;' : ''}" />
+                      </div>
+                      <div style="font-size:13px;font-weight:900;color:var(--ink);">${escapeHtml(displayName)}</div>
+                      <div style="font-size:11px;color:var(--ink-muted);">${escapeHtml(amb.title)}</div>
+                      <span class="badge" style="${isActive ? 'background:#182032;color:#FFCB05;' : ''}">${isActive ? '✓ 出勤中' : '點此切換'}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;">
+                <label style="font-size:12px;font-weight:800;color:var(--ink-secondary);">目前大使暱稱（${escapeHtml(getActiveAmbassador().title)}）</label>
+                <div style="display:flex;gap:6px;">
+                  <input id="buddy-name-input" class="input" type="text" maxlength="10" value="${escapeHtml(getAmbassadorName())}" placeholder="例：風虎仔" />
+                  <button id="save-buddy-name-btn" class="btn btn-secondary btn-sm" type="button" style="flex-shrink:0;">改名</button>
                 </div>
-                <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
-                  <label style="font-size:12px;font-weight:800;color:var(--ink-secondary);">夥伴暱稱</label>
-                  <div style="display:flex;gap:6px;">
-                    <input id="buddy-name-input" class="input" type="text" maxlength="10" value="${escapeHtml(state.buddyName || '得意仔')}" placeholder="例：得意仔" />
-                    <button id="save-buddy-name-btn" class="btn btn-secondary btn-sm" type="button" style="flex-shrink:0;">改名</button>
-                  </div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:var(--surface-subtle);border:2px solid var(--border-soft);margin-bottom:8px;">
+                <div>
+                  <div style="font-weight:800;font-size:13px;">🐾 財務大使畫面漫遊</div>
+                  <div style="font-size:11.5px;color:var(--ink-muted);">開啟後大使會在畫面上四處走動、做隨機動作與對話</div>
                 </div>
+                <button class="btn ${state.roamingEnabled ? 'btn-primary' : 'btn-secondary'} btn-sm" type="button" data-action="toggle-roaming">
+                  ${state.roamingEnabled ? '已開啟' : '已隱藏'}
+                </button>
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:var(--surface-subtle);border:2px solid var(--border-soft);margin-bottom:8px;">
                 <div>
@@ -3967,8 +4588,8 @@
             </div>
             <div class="ocr-progress-box">
               <div style="display:flex;align-items:center;gap:10px;">
-                <div class="buddy-frame" style="width:52px;height:46px;flex-shrink:0;">
-                  <img src="./buddy.gif" alt="${escapeHtml(state.buddyName || '得意仔')}" />
+                <div class="buddy-frame" style="width:52px;height:46px;flex-shrink:0;padding:3px;">
+                  <img src="${getActiveAmbassador().image}" alt="${escapeHtml(getAmbassadorName())}" />
                 </div>
                 <div style="flex:1;min-width:0;">
                   <div id="ocr-prog-label" style="font-size:12.5px;font-weight:800;color:var(--ink);">正在強化截圖清晰度...</div>
@@ -4686,17 +5307,14 @@
             if (act === 'prev-month') { ui.month = shiftMonth(ui.month, -1); playSfx('tap'); render(); }
             else if (act === 'next-month') { ui.month = shiftMonth(ui.month, 1); playSfx('tap'); render(); }
             else if (act === 'open-rates') openRatesModal();
-            else if (act === 'buddy-tap') {
-              ui.buddyNotice = '';
-              ui.buddyQuoteIdx = (ui.buddyQuoteIdx + 1) % BUDDY_PEP_TALKS.length;
-              playSfx('tap');
+            else if (act === 'toggle-roaming') {
+              state.roamingEnabled = !state.roamingEnabled;
+              saveState();
+              if (state.roamingEnabled) playSfx('income');
+              else playSfx('tap');
+              refreshRoamingPet(state.roamingEnabled);
               render();
-              const frame = document.getElementById('buddy-frame');
-              if (frame) {
-                frame.classList.remove('hop');
-                void frame.offsetWidth;
-                frame.classList.add('hop');
-              }
+              showToast(state.roamingEnabled ? `🐾 ${getAmbassadorName()} 已出動漫遊！` : '🐾 已暫時收起漫遊財務大使');
             }
             else if (act === 'open-badges') { playSfx('tap'); openBadgesModal(); }
             else if (act === 'toggle-sound') {
@@ -4836,6 +5454,7 @@
                 ui.month = currentMonthStr();
                 ui.buddyNotice = '';
                 render();
+                refreshRoamingPet(true);
                 showToast('已重設示範資料');
               }
             }
@@ -4872,22 +5491,42 @@
           el.addEventListener('click', () => openTxModal(null, el.dataset.editTx));
         });
 
-        // Settings sub-tabs & buddy rename
+        // Settings sub-tabs, ambassador selector & rename
         main.querySelectorAll('[data-settings-sub]').forEach(b => {
           b.addEventListener('click', () => { ui.settingsSubTab = b.dataset.settingsSub; playSfx('tap'); render(); });
+        });
+        main.querySelectorAll('[data-select-ambassador]').forEach(b => {
+          b.addEventListener('click', () => {
+            const nextId = b.dataset.selectAmbassador;
+            if (!AMBASSADORS.some(a => a.id === nextId)) return;
+            state.ambassadorId = nextId;
+            if (!state.roamingEnabled) state.roamingEnabled = true;
+            saveState();
+            playSfx('income');
+            refreshRoamingPet(true);
+            render();
+            showToast(`已切換財務大使為「${getAmbassadorName(nextId)}」！`);
+          });
         });
         const saveBuddyBtn = document.getElementById('save-buddy-name-btn');
         if (saveBuddyBtn) {
           saveBuddyBtn.addEventListener('click', () => {
             const inp = document.getElementById('buddy-name-input');
             const val = String((inp && inp.value) || '').trim();
-            if (!val) return showToast('請輸入夥伴暱稱');
-            state.buddyName = val.slice(0, 10);
-            ui.buddyNotice = `你好呀！我係你嘅記帳夥伴「${state.buddyName}」～以後多多指教！✨`;
+            if (!val) return showToast('請輸入財務大使暱稱');
+            const clean = val.slice(0, 10);
+            if (!state.ambassadorNames || typeof state.ambassadorNames !== 'object') {
+              state.ambassadorNames = { tiger: '風虎仔', buddy: state.buddyName || '得意仔' };
+            }
+            const activeId = getActiveAmbassador().id;
+            state.ambassadorNames[activeId] = clean;
+            if (activeId === 'buddy') state.buddyName = clean;
             saveState();
             playSfx('income');
+            refreshRoamingPet(false);
+            petSay(`你好呀！我係你嘅財務大使「${clean}」～以後多多指教！✨`, 'hop', 4800);
             render();
-            showToast(`夥伴已改名為「${state.buddyName}」！`);
+            showToast(`財務大使已改名為「${clean}」！`);
           });
         }
 
@@ -5094,6 +5733,11 @@
                   throw new Error('格式無效');
                 }
                 if (!parsed.buddyName) parsed.buddyName = '得意仔';
+                if (!parsed.ambassadorId || !AMBASSADORS.some(a => a.id === parsed.ambassadorId)) parsed.ambassadorId = 'tiger';
+                if (!parsed.ambassadorNames || typeof parsed.ambassadorNames !== 'object') {
+                  parsed.ambassadorNames = { tiger: '風虎仔', buddy: parsed.buddyName || '得意仔' };
+                }
+                if (typeof parsed.roamingEnabled !== 'boolean') parsed.roamingEnabled = true;
                 if (typeof parsed.soundEnabled !== 'boolean') parsed.soundEnabled = true;
                 if (typeof parsed.reconcilePerfectCount !== 'number') parsed.reconcilePerfectCount = 0;
                 if (!Array.isArray(parsed.unlockedBadges)) parsed.unlockedBadges = [];
@@ -5102,6 +5746,7 @@
                 applyTheme();
                 applySoundIcon();
                 render();
+                refreshRoamingPet(false);
                 showToast(`已還原 ${state.transactions.length} 筆紀錄`);
               } catch (err) {
                 showToast('備份檔格式不正確');
@@ -5181,11 +5826,12 @@
         });
       }
 
-      window.__app = { closeModal, parseBatchPaymentText, parseScreenshotReceipt, parseImportedCSV, autoSaveFromScreenshot, computeBadges, getBuddyMessage, openScreenshotHubModal, detectWalletFromCanvas, getRecentMerchants };
+      window.__app = { closeModal, parseBatchPaymentText, parseScreenshotReceipt, parseImportedCSV, autoSaveFromScreenshot, computeBadges, getBuddyMessage, openScreenshotHubModal, detectWalletFromCanvas, getRecentMerchants, AMBASSADORS, refreshRoamingPet, petSay, getActiveAmbassador, getAmbassadorName };
 
       applyTheme();
       applySoundIcon();
       render();
+      refreshRoamingPet(true);
       handleIncomingURL();
     })();
   </script>
