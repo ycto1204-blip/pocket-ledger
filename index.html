@@ -4217,8 +4217,9 @@
         return parsed;
       }
 
-      async function readClipboardAndAutoSave() {
-        // 1. Try reading image OR text from Clipboard API
+      async function readClipboardAndAutoSave(opts = {}) {
+        const fromHub = !!opts.fromHub;
+        // 1. Try reading image OR text directly from Clipboard API (must run immediately in user gesture for iOS Paste bubble)
         try {
           if (navigator.clipboard && navigator.clipboard.read) {
             const items = await navigator.clipboard.read();
@@ -4245,9 +4246,13 @@
                 }
               }
             }
+            if (fromHub) {
+              showToast('剪貼簿暫時沒有截圖或文字，請先拷貝截圖再試');
+              return;
+            }
           }
         } catch (err) {
-          // Fall through to readText / paste box
+          // Fall through to readText or paste box
         }
 
         // 2. Fallback to readText
@@ -4264,9 +4269,29 @@
             }
           }
         } catch (err) {
-          // Safari/PWA declined or empty; open unified Screenshot Hub
+          // Safari/PWA declined or empty
+        }
+        if (fromHub) {
+          showToast('請點一下下方虛線框，再按 iPhone 彈出的「貼上」');
+          const box = document.getElementById('quick-clip-box');
+          if (box) box.focus();
+          return;
         }
         openScreenshotHubModal();
+      }
+
+      async function extractImageFromElement(box) {
+        if (!box) return null;
+        const imgEl = box.querySelector('img');
+        if (!imgEl || !imgEl.src) return null;
+        try {
+          const resp = await fetch(imgEl.src);
+          const blob = await resp.blob();
+          box.innerHTML = '';
+          return blob && blob.size > 0 ? blob : null;
+        } catch (e) {
+          return null;
+        }
       }
 
       async function openScreenshotHubModal() {
@@ -4277,22 +4302,24 @@
             <button class="icon-btn" type="button" onclick="window.__app.closeModal()">✕</button>
           </div>
 
-          <label class="btn btn-primary btn-block" style="cursor:pointer;padding:14px 16px;font-size:15px;border-radius:16px;">
-            📷 從相簿選擇付款截圖（自動辨識）
-            <input id="hub-img-file-input" type="file" accept="image/*" style="display:none;" />
-          </label>
-
-          <button id="hub-read-clip-btn" class="btn btn-secondary btn-block" type="button">
-            📋 讀取剪貼簿（截圖圖片或捷徑文字）
+          <button id="hub-read-clip-btn" class="btn btn-primary btn-block" type="button" style="padding:14px 16px;font-size:15px;border-radius:16px;">
+            📋 一鍵貼上截圖（不經相簿・自動辨識）
           </button>
 
           <div class="snap-drop-zone">
-            <div style="font-size:12px;font-weight:800;color:var(--ink);">或者直接點下方貼上截圖／付款文字</div>
-            <textarea id="quick-clip-ta" class="textarea" style="min-height:66px;background:var(--surface);" placeholder="點一下這裡按「貼上」（支援直接貼圖片或文字）..."></textarea>
-            <button id="quick-clip-go" class="btn btn-secondary btn-sm btn-block" type="button">分析上方貼上的文字</button>
+            <div style="font-size:12px;font-weight:800;color:var(--ink);">或者點一下下方虛線框 → 按「貼上」（支援直接貼圖或文字）</div>
+            <div id="quick-clip-box" contenteditable="true" role="textbox" aria-label="貼上截圖圖片或付款文字"
+              style="width:100%;min-height:68px;max-height:140px;overflow-y:auto;padding:10px 12px;border-radius:12px;border:2px solid var(--border-soft);background:var(--surface);color:var(--ink);font-size:13px;text-align:left;outline:none;word-break:break-word;"></div>
+            <button id="quick-clip-go" class="btn btn-secondary btn-sm btn-block" type="button">分析上方貼上的內容</button>
           </div>
 
-          <div class="info-box" style="font-size:11.5px;display:flex;flex-direction:column;gap:4px;">
+          <label class="btn btn-secondary btn-block" style="cursor:pointer;">
+            📷 改從相簿選擇付款截圖
+            <input id="hub-img-file-input" type="file" accept="image/*" style="display:none;" />
+          </label>
+
+          <div class="info-box" style="font-size:11.5px;display:flex;flex-direction:column;gap:5px;">
+            <div>💡 <strong>免存相簿秘技：</strong>iPhone 截圖後點左下縮圖 → 「完成」→「<strong>拷貝並刪除</strong>」，切返 App 按上方黃色按鈕即自動辨識！</div>
             <div>🔒 <strong>零上傳保證：</strong>截圖只喺手機記憶體辨認顏色同文字，入帳後即時清空。</div>
             <div>🧠 <strong>離線辨字模型：</strong>${cached ? '<span style="color:var(--income);font-weight:800;">已快取於本機，完全離線可用 ✓</span>' : '首次圖片辨字會自動快取約 6.4 MB 模型（之後永久離線）。'}</div>
           </div>
@@ -4308,33 +4335,54 @@
 
         const clipBtn = document.getElementById('hub-read-clip-btn');
         if (clipBtn) {
-          clipBtn.addEventListener('click', () => readClipboardAndAutoSave());
+          clipBtn.addEventListener('click', () => readClipboardAndAutoSave({ fromHub: true }));
         }
 
-        const ta = document.getElementById('quick-clip-ta');
-        const runText = (val) => {
-          const trimmed = String(val || '').trim();
-          if (!trimmed) return showToast('請先揀選截圖或貼上文字');
-          autoSaveFromScreenshot(trimmed);
+        const box = document.getElementById('quick-clip-box');
+        const handleBoxContent = async () => {
+          if (!box) return;
+          const imgBlob = await extractImageFromElement(box);
+          if (imgBlob) {
+            processScreenshotImageFile(imgBlob);
+            return;
+          }
+          const txt = String(box.innerText || box.textContent || '').trim();
+          if (!txt) return showToast('請先點上方按鈕或長按虛線框按「貼上」');
+          autoSaveFromScreenshot(txt);
         };
-        if (ta) {
-          ta.addEventListener('paste', (e) => {
-            const items = (e.clipboardData && e.clipboardData.items) || [];
-            for (const item of items) {
-              if (item.type && item.type.startsWith('image/')) {
-                const file = item.getAsFile();
-                if (file) {
+
+        if (box) {
+          box.addEventListener('paste', (e) => {
+            const cd = e.clipboardData;
+            if (cd) {
+              // 1. Check files array (common on iOS Safari / desktop)
+              const files = cd.files || [];
+              for (const f of files) {
+                if (f && f.type && f.type.startsWith('image/')) {
                   e.preventDefault();
-                  processScreenshotImageFile(file);
+                  processScreenshotImageFile(f);
                   return;
                 }
               }
+              // 2. Check items array
+              const items = cd.items || [];
+              for (const item of items) {
+                if (item.type && item.type.startsWith('image/')) {
+                  const file = item.getAsFile();
+                  if (file) {
+                    e.preventDefault();
+                    processScreenshotImageFile(file);
+                    return;
+                  }
+                }
+              }
             }
-            setTimeout(() => runText(ta.value), 60);
+            // 3. Fallback: WebKit may insert <img> or plain text into contenteditable
+            setTimeout(() => handleBoxContent(), 90);
           });
         }
         const goBtn = document.getElementById('quick-clip-go');
-        if (goBtn) goBtn.addEventListener('click', () => runText(ta ? ta.value : ''));
+        if (goBtn) goBtn.addEventListener('click', () => handleBoxContent());
       }
 
       function openQuickClipboardModal() {
